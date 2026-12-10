@@ -2,7 +2,22 @@
 
 Przed instalacją wtyczki zainstaluj **CloudCompare 2.13.2** (zob. [Wymagania](requirements.md)).
 
+## Pobieranie
+
+Gotowe paczki ZIP z wtyczką są dostępne na stronie
+[wydań projektu w serwisie GitHub](https://github.com/UAV-GeoLAB/GUGIK-CloudCompare-Mesh/releases).
+Pobierz plik z sekcji **Assets** najnowszego wydania. Nazwa pliku zawiera wersję wtyczki
+i wersję CloudCompare, dla której jest zbudowana:
+
+```
+gugik_mesh_plugin-<wersja>-cc2.13.2.zip
+```
+
+Rozpakuj archiwum do dowolnego folderu.
+
 ## Pliki wtyczki
+
+Archiwum zawiera dwa pliki:
 
 | Plik | Opis |
 | --- | --- |
