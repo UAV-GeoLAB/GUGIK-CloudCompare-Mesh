@@ -1,0 +1,25 @@
+{
+	"type": "Standard",
+	"name": "GUGIK Mesh Analysis",
+	"version": "@PROJECT_VERSION@",
+	"icon": ":/CC/plugin/qGugikMesh/images/icon.svg",
+	"description": "Tools for working with the 3D mesh models (OBJ tiles) from the GUGIK open data repository. The plugin reads the GUGIK tile index (CSV), converts the tiles into CloudCompare BIN files for fast loading, and opens a workspace with a 2D map view and a tile table to browse, select and load tiles into the 3D views.",
+	"authors": [
+		{
+			"name": "3D GeoLAB",
+			"email": "3dgeolab.pw@gmail.com"
+		},
+		{
+			"name": "Łukasz Wilk"
+		}
+	],
+	"maintainers": [
+		{
+			"name": "3D GeoLAB",
+			"email": "3dgeolab.pw@gmail.com"
+		},
+		{
+			"name": "Łukasz Wilk"
+		}
+	]
+}

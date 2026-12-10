@@ -1,0 +1,14 @@
+# clangd configuration: https://clangd.llvm.org/config
+# Compile flags come from compile_commands.json in the repo root (scripts/configure.ps1).
+# clang-tidy checks are in .clang-tidy.
+
+# CloudCompare sources: navigation only. No diagnostics or clang-tidy, and its .cpp files
+# are not background-indexed (the headers our plugins include are still indexed).
+If:
+  PathMatch: 3rdparty/.*
+Index:
+  Background: Skip
+Diagnostics:
+  Suppress: '*'
+  ClangTidy:
+    Remove: '*'

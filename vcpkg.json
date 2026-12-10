@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "gugik-cloudcompare-mesh",
+  "version": "0.1.0",
+  "description": "GUGIK mesh-analysis plugin for the official CloudCompare 2.13.2 Windows build (Qt 5.15.2, MSVC 2017 v141, x64).",
+  "$comment": [
+    "Qt is NOT taken from vcpkg: scripts/bootstrap.ps1 installs the official prebuilt Qt 5.15.2 msvc2019_64",
+    "(the same build as the Qt5*.dll files shipped in C:/Program Files/CloudCompare) with aqtinstall.",
+    "builtin-baseline = the vcpkg commit the project is built with; it pins every port that is not overridden."
+  ],
+  "dependencies": [
+    "eigen3",
+    "minizip"
+  ],
+  "overrides": [
+    {
+      "name": "eigen3",
+      "version": "3.4.0"
+    }
+  ],
+  "builtin-baseline": "99541cc939bf01ae3c42f928266d648f5acb88fd"
+}

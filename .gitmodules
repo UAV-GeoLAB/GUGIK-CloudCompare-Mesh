@@ -1,0 +1,3 @@
+[submodule "3rdparty/CloudCompare"]
+	path = 3rdparty/CloudCompare
+	url = https://github.com/CloudCompare/CloudCompare.git
