@@ -17,6 +17,9 @@
 .PARAMETER ImagesOnly
     Only copy the shared images (step 1), e.g. before 'uvx zensical serve'.
 
+    Also run by the GitHub Actions workflow .github/workflows/docs.yml (PowerShell 7 on Linux),
+    which publishes site\ to GitHub Pages.
+
 .EXAMPLE
     .\scripts\build-docs.ps1
     .\scripts\build-docs.ps1 -ImagesOnly
@@ -35,7 +38,8 @@ $Languages = @('en', 'pl')
 
 # --- 1. Shared images into each language folder --------------------------------------------
 foreach ($lang in $Languages) {
-    $dest = Join-Path $DocsDir "$lang\images"
+    # one segment per Join-Path: also runs on Linux (GitHub Actions), where '\' is no separator
+    $dest = Join-Path (Join-Path $DocsDir $lang) 'images'
     # Recreate the copy, so images removed from docs\images disappear from it too.
     if (Test-Path $dest) {
         $item = Get-Item $dest -Force

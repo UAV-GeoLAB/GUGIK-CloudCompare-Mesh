@@ -82,6 +82,11 @@ uvx zensical serve -f zensical.en.toml                  # live preview at http:/
 uvx zensical serve -f zensical.pl.toml -a localhost:8001
 ```
 
+The GitHub Actions workflow `.github/workflows/docs.yml` runs `build-docs.ps1` on every push
+to `main` that changes the docs (or by hand: Actions > Documentation > Run workflow) and
+publishes `site/` to https://uav-geolab.github.io/GUGIK-CloudCompare-Mesh/. It needs the
+repository setting Settings > Pages > Build and deployment > Source: "GitHub Actions".
+
 ## Repository layout
 
 | Path | Contents |
