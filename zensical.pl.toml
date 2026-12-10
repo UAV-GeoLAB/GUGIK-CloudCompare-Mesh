@@ -29,6 +29,8 @@ nav = [
   ] },
   { "Podręcznik programisty" = [
     "developer-guide/index.md",
+    { "Zależności" = "developer-guide/dependencies.md" },
+    { "Budowanie" = "developer-guide/build.md" },
   ] },
 ]
 

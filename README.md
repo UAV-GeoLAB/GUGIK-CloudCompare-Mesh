@@ -31,7 +31,7 @@ aqtinstall, and no Qt account is needed.
 ## Building
 
 ```powershell
-git clone --recursive https://github.com/UAV-GeoLAB/GUGIK-CloudCompare-Mesh.git
+git clone https://github.com/UAV-GeoLAB/GUGIK-CloudCompare-Mesh.git
 cd GUGIK-CloudCompare-Mesh
 
 .\scripts\bootstrap.ps1   # Qt 5.15.2, CloudCompare submodule, plugin junctions (run once)
@@ -40,8 +40,9 @@ cd GUGIK-CloudCompare-Mesh
 ```
 
 - `bootstrap.ps1` installs Qt (default `C:\Qt`, or set `GUGIK_QT_ROOT`) and initialises the
-  `3rdparty/CloudCompare` submodule. It then links every folder in `plugins/` into
-  CloudCompare's `plugins/private/`.
+  `3rdparty/CloudCompare` submodule with, inside it, only the CCCoreLib submodule
+  (CloudCompare's optional plugin submodules are not downloaded, so `--recursive` is not
+  needed). It then links every folder in `plugins/` into CloudCompare's `plugins/private/`.
 - `configure.ps1` (called by `build.ps1`) runs CMake with Ninja into `build/`. It also writes
   `compile_commands.json` in the repo root for clangd.
 - `install.ps1 -Remove` uninstalls the plugin. Set `GUGIK_CC_DIR` if CloudCompare is installed
