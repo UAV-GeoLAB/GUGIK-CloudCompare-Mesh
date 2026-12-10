@@ -107,3 +107,24 @@ zmienna `GUGIK_CC_DIR`).
   sam prosi o nie (okno UAC) i pokazuje wynik w bieżącym oknie.
 - CloudCompare musi być zamknięty, bo blokuje plik wtyczki.
 - Przed kopiowaniem skrypt sprawdza, czy wskazany CloudCompare używa Qt 5.15.
+
+## 4. Paczka do dystrybucji: package.ps1
+
+```powershell
+.\scripts\package.ps1
+```
+
+Skrypt pakuje zbudowane `QGUGIK_MESH_PLUGIN.dll` i `.pdb` do pliku ZIP w folderze `dist/`
+(ignorowanym przez git):
+
+```
+dist/gugik_mesh_plugin-<WERSJA>-cc2.13.2.zip
+```
+
+Oba pliki leżą bezpośrednio w archiwum, bez podfolderów: użytkownik kopiuje je do folderu
+`plugins` CloudCompare, zob. [Instalacja](../user-guide/installation.md).
+
+Wersja w nazwie pliku jest odczytywana z zasobu wersji zbudowanego DLL, więc zawsze odpowiada
+zawartości paczki. Jeśli `project()` w `CMakeLists.txt` ma już inną wersję (DLL zbudowano
+przed jej zmianą), skrypt wyświetla ostrzeżenie: przed pakowaniem trzeba ponownie uruchomić
+`build.ps1`.

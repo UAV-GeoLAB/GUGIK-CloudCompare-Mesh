@@ -45,6 +45,9 @@ cd GUGIK-CloudCompare-Mesh
   needed). It then links every folder in `plugins/` into CloudCompare's `plugins/private/`.
 - `configure.ps1` (called by `build.ps1`) runs CMake with Ninja into `build/`. It also writes
   `compile_commands.json` in the repo root for clangd.
+- `package.ps1` packs the built DLL and PDB into `dist/gugik_mesh_plugin-<VERSION>-cc2.13.2.zip`
+  for distribution. The version is read from the DLL (set by `project()` in
+  `plugins/qGugikMesh/CMakeLists.txt`).
 - `install.ps1 -Remove` uninstalls the plugin. Set `GUGIK_CC_DIR` if CloudCompare is installed
   somewhere else.
 
