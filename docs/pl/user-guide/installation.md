@@ -1,0 +1,30 @@
+# Instalacja
+
+Przed instalacją wtyczki zainstaluj **CloudCompare 2.13.2** (zob. [Wymagania](requirements.md)).
+
+## Pliki wtyczki
+
+| Plik | Opis |
+| --- | --- |
+| `QGUGIK_MESH_PLUGIN.dll` | Wtyczka |
+| `QGUGIK_MESH_PLUGIN.pdb` | Symbole debugowania (opcjonalny, przydatny przy zgłaszaniu błędów) |
+
+## Kopiowanie plików
+
+1. Zamknij CloudCompare. Działający program blokuje plik wtyczki.
+2. Skopiuj `QGUGIK_MESH_PLUGIN.dll` i `QGUGIK_MESH_PLUGIN.pdb` do folderu `plugins`
+   w folderze CloudCompare. Dla instalatora domyślnie jest to:
+
+    ```
+    C:\Program Files\CloudCompare\plugins
+    ```
+
+    Zapis w `C:\Program Files` wymaga uprawnień administratora. Dla wersji z archiwum jest to
+    podfolder `plugins` w folderze, do którego je rozpakowano.
+
+3. Uruchom CloudCompare. Wtyczka pojawi się w menu **Plugins** jako **GUGIK Mesh Analysis**.
+    Informacje o wtyczce można też znaleźć w menu **Help/About plugins ...**.
+
+## Odinstalowanie
+
+Zamknij CloudCompare i usuń oba pliki z folderu `plugins`.

@@ -18,6 +18,13 @@ build/
 ## clangd index
 .cache/
 
+# --- Documentation (Zensical) ---
+## built site from `uvx zensical build`
+/site/
+## copies of the shared docs/images made by scripts/build-docs.ps1 (edit docs/images only)
+/docs/en/images/
+/docs/pl/images/
+
 # --- Personal editor / tool settings ---
 ## Visual Studio (Code)
 .vs/

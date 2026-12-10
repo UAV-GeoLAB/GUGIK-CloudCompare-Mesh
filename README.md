@@ -47,12 +47,47 @@ cd GUGIK-CloudCompare-Mesh
 - `install.ps1 -Remove` uninstalls the plugin. Set `GUGIK_CC_DIR` if CloudCompare is installed
   somewhere else.
 
+## Documentation
+
+The docs are written in Markdown and built with [Zensical](https://zensical.org), as two
+separate sites, one per language:
+
+| Language | Sources | Configuration | Output |
+| --- | --- | --- | --- |
+| English | `docs/en/` | `zensical.en.toml` | `site/en/` |
+| Polish | `docs/pl/` | `zensical.pl.toml` | `site/pl/` |
+
+Zensical builds one language per project, so a page added in one language has to be added to
+the other by hand. Both configurations differ only in the language-specific lines (paths,
+`site_url`, description, `nav` titles, `language`, toggle labels); keep the rest in sync. The
+language selector in the header links to the published sites on GitHub Pages.
+
+The root page `site/index.html` comes from `docs/index.html` (not part of either Zensical
+build). It redirects to `pl/` when the browser's preferred language is Polish and to `en/`
+otherwise (to `pl/` without JavaScript).
+
+Images shared by both languages live in `docs/images/`. A build only sees files inside its own
+language folder, so `build-docs.ps1` copies `docs/images/` to `docs/en/images/` and
+`docs/pl/images/` (ignored by git; edit `docs/images/` only). Pages link them as
+`images/...` relative to the language folder, e.g. `../images/name.png` from
+`docs/pl/user-guide/`.
+
+With [uv](https://docs.astral.sh/uv/) installed, nothing else is needed:
+
+```powershell
+.\scripts\build-docs.ps1                                # both languages + root page into site/
+.\scripts\build-docs.ps1 -ImagesOnly                    # only copy shared images (before serve)
+uvx zensical serve -f zensical.en.toml                  # live preview at http://localhost:8000
+uvx zensical serve -f zensical.pl.toml -a localhost:8001
+```
+
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
 | `plugins/qGugikMesh/` | The CloudCompare plugin |
-| `scripts/` | Bootstrap, configure, build and install scripts |
+| `scripts/` | Bootstrap, configure, build and install scripts (plugin and docs) |
+| `docs/` | Documentation sources (Zensical) |
 | `triplets/` | vcpkg triplet for the v141 toolset |
 | `3rdparty/CloudCompare/` | CloudCompare sources (git submodule) |
 

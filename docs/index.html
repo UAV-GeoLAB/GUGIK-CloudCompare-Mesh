@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!--
+  Root page of the published docs (site/index.html). Not part of either Zensical build:
+  scripts/build-docs.ps1 copies it into site/ after building site/en/ and site/pl/.
+  Redirects to pl/ when the browser's preferred language is Polish, otherwise to en/.
+  Without JavaScript it falls back to pl/.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>GUGIK-CloudCompare-Mesh</title>
+  <link rel="alternate" hreflang="en" href="https://uav-geolab.github.io/GUGIK-CloudCompare-Mesh/en/">
+  <link rel="alternate" hreflang="pl" href="https://uav-geolab.github.io/GUGIK-CloudCompare-Mesh/pl/">
+  <link rel="alternate" hreflang="x-default" href="https://uav-geolab.github.io/GUGIK-CloudCompare-Mesh/">
+  <script>
+    (function () {
+      var lang = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+      location.replace(lang.toLowerCase().indexOf("pl") === 0 ? "pl/" : "en/");
+    })();
+  </script>
+  <noscript><meta http-equiv="refresh" content="0; url=pl/"></noscript>
+</head>
+<body>
+  <p>
+    <a href="pl/">Dokumentacja po polsku</a> &middot;
+    <a href="en/">Documentation in English</a>
+  </p>
+</body>
+</html>
