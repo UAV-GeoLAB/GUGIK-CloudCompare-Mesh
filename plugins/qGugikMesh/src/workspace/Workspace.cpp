@@ -151,7 +151,7 @@ bool gugik::Workspace::build()
 		}
 	}
 
-	// --- Tile index in the left view -------------------------------------------------------
+	// --- Tile index in the right view ------------------------------------------------------
 	ccMesh* indexMesh = CreateTileIndexMesh( m_tiles, m_globalShift );
 	if ( indexMesh == nullptr )
 	{
@@ -200,7 +200,7 @@ bool gugik::Workspace::build()
 	                  .arg( QDir::toNativeSeparators( m_binDirectory ) )
 	                  .arg( tilesConvertible )
 	                  .arg( settings.checkZipExists ? QStringLiteral( "ZIP found" ) : QStringLiteral( "ZIP files not checked, see Settings" ) ) );
-	Print( m_app, QStringLiteral( "Open workspace: global shift = (%1; %2; %3). Check tiles in the table, or use 'Load tiles by selection', to load their models (clicking a tile in the left view finds it in the table)." )
+	Print( m_app, QStringLiteral( "Open workspace: global shift = (%1; %2; %3). Check tiles in the table, or use 'Load tiles by selection', to load their models (clicking a tile in the right view finds it in the table)." )
 	                  .arg( m_globalShift.x, 0, 'f', 0 )
 	                  .arg( m_globalShift.y, 0, 'f', 0 )
 	                  .arg( m_globalShift.z, 0, 'f', 0 ) );
@@ -380,7 +380,7 @@ void gugik::Workspace::showOnlyTile( int tileIndex )
 
 void gugik::Workspace::onClearView()
 {
-	unloadAllTiles(); // models (right view), outlines (left view), checkboxes (table)
+	unloadAllTiles(); // models (left view), outlines (right view), checkboxes (table)
 
 	if ( m_table != nullptr && m_dock != nullptr )
 	{
@@ -531,7 +531,7 @@ std::vector<int> gugik::Workspace::tilesInViewRect( const QRect& rect ) const
 		return tiles;
 	}
 
-	// Widget pixels -> global XY. The left view is a top orthographic view, so a pixel's X/Y
+	// Widget pixels -> global XY. The right view is a top orthographic view, so a pixel's X/Y
 	// don't depend on the depth (z = 0 is the near plane).
 	ccGLCameraParameters camera;
 	indexWin->getGLCameraParameters( camera );
@@ -1012,7 +1012,7 @@ void gugik::Workspace::createTableDock()
 	Ui::GugikTilesDock ui;
 	ui.setupUi( m_dock );
 
-	// "Load tiles by selection" is a toggle: on = rectangle selection mode in the left view
+	// "Load tiles by selection" is a toggle: on = rectangle selection mode in the right view
 	m_loadBySelectionButton = ui.loadBySelectionButton;
 	m_loadBySelectionButton->setCheckable( true );
 	connect( m_loadBySelectionButton, &QToolButton::toggled, this, &Workspace::onLoadBySelectionToggled );

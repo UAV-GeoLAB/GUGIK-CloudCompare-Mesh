@@ -323,7 +323,7 @@ QVariant gugik::TileTableModel::data( const QModelIndex& index, int role ) const
 		}
 		if ( column == LoadedColumn )
 		{
-			return QStringLiteral( "Check to load the model in the right view (several tiles can be loaded)" );
+			return QStringLiteral( "Check to load the model in the left view (several tiles can be loaded)" );
 		}
 		return {};
 
@@ -375,7 +375,7 @@ QVariant gugik::TileTableModel::headerData( int section, Qt::Orientation orienta
 
 	if ( section == LoadedColumn )
 	{
-		return tooltip ? QStringLiteral( "Loaded in the right view" ) : QStringLiteral( "Load" );
+		return tooltip ? QStringLiteral( "Loaded in the left view" ) : QStringLiteral( "Load" );
 	}
 	if ( section == NameColumn )
 	{

@@ -177,7 +177,7 @@ bool gugik::LoadWorkspace( ccMainAppInterface* app, std::unique_ptr<Workspace>& 
         return false; // ResetViews reported the error
     }
 
-    // --- 5. Workspace: left = tile index, right = selected tile's model ----------------------
+    // --- 5. Workspace: right = tile index, left = loaded tiles' models -----------------------
     auto newWorkspace = std::make_unique<Workspace>( *app, csvPath, csvNames, std::move( csv.columns ), std::move( csv.tiles ), std::move( comments ), binDirectory, views[0], views[1] );
     if ( !newWorkspace->build() )
     {

@@ -29,7 +29,8 @@ namespace gugik {
         1. reads the CSV and checks it lists the same tiles as comments.csv (error dialog if not)
         2. removes the previous workspace's entities (if any)
         3. closes all 3D views, opens two new ones side by side
-        4. builds the workspace: tile index in the left view, table panel on the right
+        4. builds the workspace: models in the left view, tile index in the right view, table
+           panel on the right
 
         Nothing is changed if step 1 fails.
         \param workspace current workspace (replaced on success, reset if the old one was removed)
