@@ -14,7 +14,7 @@ option( PLUGIN_GUGIK_MESH "Build the GUGIK mesh analysis plugin" OFF )
 
 if( PLUGIN_GUGIK_MESH )
 	# Plugin version: the only place it is set
-	project( QGUGIK_MESH_PLUGIN VERSION 0.2.0 )
+	project( QGUGIK_MESH_PLUGIN VERSION 1.0.0 )
 
 	# --- Guards: the DLL is loaded by the official CloudCompare 2.13.2 Windows build -------
 	# (MSVC 2017 v141, x64, release, Qt 5.15.2). A mismatch gives a plugin that silently
