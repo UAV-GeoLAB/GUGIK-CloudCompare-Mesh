@@ -31,6 +31,7 @@ class QToolButton;
 namespace gugik
 {
 	class TileTableModel;
+	class ViewHint;
 
 	//! The workspace created by Plugins > GUGIK > Open workspace
 	/** - left 3D view: models of the loaded tiles, from <BIN directory>/<OBJ base name>.bin (one BIN per OBJ; a ZIP may hold several)
@@ -127,6 +128,8 @@ namespace gugik
 		void onSelectionReleased();
 		//! Removes the rectangle drawn in the right view (if any)
 		void removeSelectionRectangle();
+		//! Removes the "Load tiles by selection" hint from the right view (if any)
+		void removeHint();
 		//! Tiles whose bounding box intersects a rectangle of the right view (widget pixels)
 		std::vector<int> tilesInViewRect( const QRect& rect ) const;
 		//! Loads these tiles (converting the ones without a BIN); unless addToLoaded, unloads the
@@ -211,5 +214,9 @@ namespace gugik
 		ccPolyline* m_selectionRect = nullptr;
 		QPoint      m_selectionStart; //!< widget pixels
 		QPoint      m_selectionEnd;
+
+		//! "Load tiles by selection" hint: in the right view's own DB (owned here) while the
+		//! mode is on, or nullptr
+		ViewHint* m_hint = nullptr;
 	};
 } // namespace gugik

@@ -2,6 +2,7 @@
 
 #include "workspace/TileIndexLayer.h"
 #include "workspace/TileTableModel.h"
+#include "workspace/ViewHint.h"
 #include "workspace/ViewLayout.h"
 
 #include "tools/BuildFastPreviews.h"
@@ -41,6 +42,7 @@
 #include <QMainWindow>
 #include <QMdiSubWindow>
 #include <QMessageBox>
+#include <QProgressDialog>
 #include <QSettings>
 #include <QSortFilterProxyModel>
 #include <QTableView>
@@ -138,8 +140,19 @@ bool gugik::Workspace::build()
 	m_zipExists.assign( static_cast<size_t>( m_tiles.size() ), false );
 	int tilesWithBin     = 0;
 	int tilesConvertible = 0;
+
+	// The ZIP check can take a while (remote storage): a modal progress dialog keeps CloudCompare
+	// repainting (setValue processes events) instead of looking frozen. Only shown if the loop
+	// lasts longer than minimumDuration, so not when the check is off. No cancel button.
+	QProgressDialog progress( QStringLiteral( "Loading workspace..." ), QString(), 0, m_tiles.size(), m_app.getMainWindow() );
+	progress.setWindowTitle( QStringLiteral( "GUGIK: open workspace" ) );
+	progress.setWindowModality( Qt::WindowModal );
+	progress.setMinimumDuration( 500 );
+	progress.setCancelButton( nullptr );
+
 	for ( int i = 0; i < m_tiles.size(); ++i )
 	{
+		progress.setValue( i );
 		if ( hasBin( i ) )
 		{
 			++tilesWithBin;
@@ -150,6 +163,7 @@ bool gugik::Workspace::build()
 			++tilesConvertible;
 		}
 	}
+	progress.setValue( m_tiles.size() ); // maximum: closes the dialog (autoClose)
 
 	// --- Tile index in the right view ------------------------------------------------------
 	ccMesh* indexMesh = CreateTileIndexMesh( m_tiles, m_globalShift );
@@ -220,6 +234,7 @@ void gugik::Workspace::showActiveCsv()
 void gugik::Workspace::removeEntities()
 {
 	removeSelectionRectangle();
+	removeHint();
 	unloadAllTiles();
 	removeEntity( m_indexMeshID );
 	removeEntity( m_tilesGroupID );
@@ -414,16 +429,16 @@ void gugik::Workspace::onLoadBySelectionToggled( bool enabled )
 		                              | ccGLWindowInterface::INTERACT_SIG_LB_CLICKED | ccGLWindowInterface::INTERACT_SIG_MOUSE_MOVED
 		                              | ccGLWindowInterface::INTERACT_SIG_BUTTON_RELEASED );
 		indexWin->setPickingMode( ccGLWindowInterface::NO_PICKING, Qt::CrossCursor );
-		indexWin->displayNewMessage( QStringLiteral( "Drag a rectangle to load the tiles it touches (hold Shift to add them to the loaded tiles)" ),
-		                             ccGLWindowInterface::UPPER_CENTER_MESSAGE,
-		                             false,
-		                             5 );
+		// Shown while the mode is on (removed when it is switched off)
+		removeHint();
+		m_hint = new ViewHint( QStringLiteral( "Drag a rectangle to load the tiles it touches (hold Shift to add them to the loaded tiles)" ) );
+		indexWin->addToOwnDB( m_hint ); // no dependency: removeHint() deletes it
 	}
 	else
 	{
 		indexWin->setInteractionMode( ccGLWindowInterface::MODE_PAN_ONLY );
 		indexWin->setPickingMode( ccGLWindowInterface::TRIANGLE_PICKING );
-		indexWin->displayNewMessage( QString(), ccGLWindowInterface::UPPER_CENTER_MESSAGE ); // removes the hint
+		removeHint();
 	}
 	indexWin->lockPickingMode( true );
 	indexWin->redraw( true, false );
@@ -520,6 +535,21 @@ void gugik::Workspace::removeSelectionRectangle()
 	}
 	delete m_selectionRect;
 	m_selectionRect = nullptr;
+}
+
+void gugik::Workspace::removeHint()
+{
+	if ( m_hint == nullptr )
+	{
+		return;
+	}
+	if ( ccGLWindowInterface* indexWin = indexWindow() )
+	{
+		indexWin->removeFromOwnDB( m_hint );
+		indexWin->redraw( true, false );
+	}
+	delete m_hint;
+	m_hint = nullptr;
 }
 
 std::vector<int> gugik::Workspace::tilesInViewRect( const QRect& rect ) const
@@ -1065,6 +1095,11 @@ void gugik::Workspace::createTableDock()
 	m_table->sortByColumn( std::max( 0, m_model->csvColumn( CsvColumn::Score() ) ), Qt::DescendingOrder );
 	m_table->verticalHeader()->setDefaultSectionSize( m_table->fontMetrics().height() + 6 ); // compact rows, from the font
 	m_table->resizeColumnsToContents(); // only looks at the visible rows
+	// A tile clicked in the right view selects its row while the 3D view keeps the focus: the
+	// styles then draw the selection as "inactive" (barely visible next to the alternating row
+	// colors; the Windows Vista style ignores the palette here). Same strong highlight whether or
+	// not the table has the focus.
+	m_table->setStyleSheet( QStringLiteral( "QTableView::item:selected { background-color: palette(highlight); color: palette(highlighted-text); }" ) );
 
 	connect( m_table, &QTableView::clicked, this, &Workspace::onTableClicked );
 	connect( m_table, &QTableView::activated, this, &Workspace::onTableClicked ); // Enter key on a comment cell
