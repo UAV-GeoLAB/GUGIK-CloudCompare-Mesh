@@ -41,6 +41,7 @@
 #include <QMainWindow>
 #include <QMdiSubWindow>
 #include <QMessageBox>
+#include <QProgressDialog>
 #include <QSettings>
 #include <QSortFilterProxyModel>
 #include <QTableView>
@@ -138,8 +139,19 @@ bool gugik::Workspace::build()
 	m_zipExists.assign( static_cast<size_t>( m_tiles.size() ), false );
 	int tilesWithBin     = 0;
 	int tilesConvertible = 0;
+
+	// The ZIP check can take a while (remote storage): a modal progress dialog keeps CloudCompare
+	// repainting (setValue processes events) instead of looking frozen. Only shown if the loop
+	// lasts longer than minimumDuration, so not when the check is off. No cancel button.
+	QProgressDialog progress( QStringLiteral( "Loading workspace..." ), QString(), 0, m_tiles.size(), m_app.getMainWindow() );
+	progress.setWindowTitle( QStringLiteral( "GUGIK: open workspace" ) );
+	progress.setWindowModality( Qt::WindowModal );
+	progress.setMinimumDuration( 500 );
+	progress.setCancelButton( nullptr );
+
 	for ( int i = 0; i < m_tiles.size(); ++i )
 	{
+		progress.setValue( i );
 		if ( hasBin( i ) )
 		{
 			++tilesWithBin;
@@ -150,6 +162,7 @@ bool gugik::Workspace::build()
 			++tilesConvertible;
 		}
 	}
+	progress.setValue( m_tiles.size() ); // maximum: closes the dialog (autoClose)
 
 	// --- Tile index in the right view ------------------------------------------------------
 	ccMesh* indexMesh = CreateTileIndexMesh( m_tiles, m_globalShift );
