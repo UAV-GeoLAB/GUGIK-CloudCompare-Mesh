@@ -2,6 +2,7 @@
 
 #include "workspace/TileIndexLayer.h"
 #include "workspace/TileTableModel.h"
+#include "workspace/ViewHint.h"
 #include "workspace/ViewLayout.h"
 
 #include "tools/BuildFastPreviews.h"
@@ -233,6 +234,7 @@ void gugik::Workspace::showActiveCsv()
 void gugik::Workspace::removeEntities()
 {
 	removeSelectionRectangle();
+	removeHint();
 	unloadAllTiles();
 	removeEntity( m_indexMeshID );
 	removeEntity( m_tilesGroupID );
@@ -427,16 +429,16 @@ void gugik::Workspace::onLoadBySelectionToggled( bool enabled )
 		                              | ccGLWindowInterface::INTERACT_SIG_LB_CLICKED | ccGLWindowInterface::INTERACT_SIG_MOUSE_MOVED
 		                              | ccGLWindowInterface::INTERACT_SIG_BUTTON_RELEASED );
 		indexWin->setPickingMode( ccGLWindowInterface::NO_PICKING, Qt::CrossCursor );
-		indexWin->displayNewMessage( QStringLiteral( "Drag a rectangle to load the tiles it touches (hold Shift to add them to the loaded tiles)" ),
-		                             ccGLWindowInterface::UPPER_CENTER_MESSAGE,
-		                             false,
-		                             5 );
+		// Shown while the mode is on (removed when it is switched off)
+		removeHint();
+		m_hint = new ViewHint( QStringLiteral( "Drag a rectangle to load the tiles it touches (hold Shift to add them to the loaded tiles)" ) );
+		indexWin->addToOwnDB( m_hint ); // no dependency: removeHint() deletes it
 	}
 	else
 	{
 		indexWin->setInteractionMode( ccGLWindowInterface::MODE_PAN_ONLY );
 		indexWin->setPickingMode( ccGLWindowInterface::TRIANGLE_PICKING );
-		indexWin->displayNewMessage( QString(), ccGLWindowInterface::UPPER_CENTER_MESSAGE ); // removes the hint
+		removeHint();
 	}
 	indexWin->lockPickingMode( true );
 	indexWin->redraw( true, false );
@@ -533,6 +535,21 @@ void gugik::Workspace::removeSelectionRectangle()
 	}
 	delete m_selectionRect;
 	m_selectionRect = nullptr;
+}
+
+void gugik::Workspace::removeHint()
+{
+	if ( m_hint == nullptr )
+	{
+		return;
+	}
+	if ( ccGLWindowInterface* indexWin = indexWindow() )
+	{
+		indexWin->removeFromOwnDB( m_hint );
+		indexWin->redraw( true, false );
+	}
+	delete m_hint;
+	m_hint = nullptr;
 }
 
 std::vector<int> gugik::Workspace::tilesInViewRect( const QRect& rect ) const

@@ -80,6 +80,8 @@ if( PLUGIN_GUGIK_MESH )
 			${CMAKE_CURRENT_SOURCE_DIR}/src/workspace/TileIndexLayer.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/include/workspace/TileTableModel.h
 			${CMAKE_CURRENT_SOURCE_DIR}/src/workspace/TileTableModel.cpp
+			${CMAKE_CURRENT_SOURCE_DIR}/include/workspace/ViewHint.h
+			${CMAKE_CURRENT_SOURCE_DIR}/src/workspace/ViewHint.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/include/workspace/ViewLayout.h
 			${CMAKE_CURRENT_SOURCE_DIR}/src/workspace/ViewLayout.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/include/workspace/Workspace.h
