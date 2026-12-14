@@ -4,10 +4,12 @@ Praca z wtyczką składa się z dwóch etapów:
 
 1. **Przygotowanie przestrzeni roboczej** (raz dla danego zestawu danych). Wtyczka czyta
    raport GUGiK w formacie CSV, a modele kafli z plików ZIP (OBJ) zamienia na pliki BIN
-   CloudCompare. Pliki BIN wczytują się znacznie szybciej niż OBJ. Wynik trafia do folderu
-   nazywanego **przestrzenią roboczą** (*workspace*).
+   CloudCompare (są zapisywane w folderze `mesh_tiles`). Pliki BIN wczytują się znacznie 
+   szybciej niż OBJ. Wynik (CSV i `mesh_tiles`) trafia do folderu zadeklarowanego przez
+   użytkownika, nazywanego [**przestrzenią roboczą**](build-previews.md/#przestrzen-robocza) 
+   (*workspace*).
 2. **Praca w przestrzeni roboczej** (dowolnie wiele razy). Po otwarciu przestrzeni roboczej
-   CloudCompare pokazuje dwa widoki 3D i tabelę kafli. Prawy widok działa jak mapa 2D
+   CloudCompare pokazuje dwa widoki 3D i tabelę kafli. Środkowy panel działa jak mapa 2D
    z zasięgami kafli pokolorowanymi według punktacji z raportu. Kafle wybrane na mapie lub
    w tabeli wczytują się do lewego widoku. Obejrzane kafle można oznaczać i komentować.
 
@@ -32,7 +34,7 @@ Wszystkie polecenia wtyczki są w menu **Plugins › GUGIK Mesh Analysis**.
 | 4. [Przeglądanie i wczytywanie kafli](load-tiles.md) | | Modele wybranych kafli w lewym widoku |
 | 5. [Ocena kafli](review.md) | | Oznaczenia i komentarze zapisane w przestrzeni roboczej |
 
-Kroki 1 i 2 wykonuje się raz dla danego raportu. Kroki 3–5 można powtarzać: oznaczenia
+Kroki 1 i 2 wykonuje się raz dla danego raportu. Kroki 3-5 można powtarzać: oznaczenia
 i komentarze są zapisywane na bieżąco i wracają przy kolejnym otwarciu przestrzeni roboczej.
 
 Ustawienia wtyczki (**Plugins › GUGIK Mesh Analysis › Settings**) są opisane przy krokach,

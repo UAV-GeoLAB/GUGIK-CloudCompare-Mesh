@@ -13,17 +13,23 @@ zielono mapę kafli, a na niebiesko panel **Tiles** z tabelą kafli.
 Pole **Inspected** w tabeli oznacza kafel jako obejrzany. Każdy kafel ma to pole, także
 kafel, którego nie da się wczytać.
 
+???+ note "Uznanie kafla za obejrzany"
+    
+    Włączenie i wyświetlenie kafla **nie zaznacza** Inspected automatycznie. Tylko użytkownik
+    może ręcznie zarządzać tą wartością w panelu **Tiles**.
+
 ## Komentarze
 
 Kliknięcie komórki **Comment** otwiera okno z wielowierszowym polem tekstowym. **OK** zapisuje
 komentarz; pusty tekst usuwa komentarz. W tabeli widać początek pierwszego wiersza
 komentarza, a cały komentarz pokazuje się po najechaniu na komórkę kursorem.
 
-<!-- TODO screenshot: images/review-comment.png
-     The "GUGIK: comment" dialog opened from the Comment column, with some example text.
-     When the file is in docs/images, replace this comment with:
-     ![Okno komentarza do kafla](../../images/review-comment.png)
--->
+???+ failure "Kolumna z komentarzami"
+
+    Aby przejść do kolumny **Comment** (oraz pola Inspected) należy przesunąć zawartość zakładki **Tiles**
+    w prawą stronę. Inicjalny widok przedstawia pierwsze kolumny aktywnego pliku CSV.
+
+![Okno komentarza do kafla](../../images/review-comment.png){width=40% style="display: block; margin: 0 auto;"}
 
 ## Zapisywanie
 

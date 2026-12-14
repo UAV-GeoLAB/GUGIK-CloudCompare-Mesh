@@ -20,7 +20,7 @@ alfabetycznej. Inny raport można wybrać później w panelu **Tiles** (**Active
 | Część | Kolor na zrzucie | Zawartość |
 | --- | --- | --- |
 | Lewy widok | czerwony | Modele wczytanych kafli (na początku pusty) |
-| Prawy widok | zielony | Mapa kafli: widok z góry, bez obrotu (tylko przesuwanie i powiększanie). Każdy kafel to prostokąt w kolorze zależnym od jego punktacji |
+| Środkowy widok | zielony | Mapa kafli: widok z góry, bez obrotu (tylko przesuwanie i powiększanie). Każdy kafel to prostokąt w kolorze zależnym od jego punktacji |
 | Panel **Tiles** | niebieski | Tabela kafli i przyciski do ich wczytywania |
 
 W drzewie obiektów (*DB Tree*) wtyczka tworzy dwie grupy: **Tile index** (mapa kafli
@@ -48,12 +48,7 @@ w ustawieniach (zob. [niżej](#ustawienia)).
 
 ## Panel Tiles
 
-<!-- TODO screenshot: images/open-workspace-tiles-panel.png
-     The "Tiles" panel: Active ranking, the two buttons and the table with a few loaded
-     (checked) tiles and one tile with a comment.
-     When the file is in docs/images, replace this comment with:
-     ![Panel Tiles](../../images/open-workspace-tiles-panel.png)
--->
+![Panel Tiles](../../images/open-workspace-tiles-panel.png){width=40% style="display: block; margin: 0 auto;"}
 
 | Element | Opis |
 | --- | --- |
