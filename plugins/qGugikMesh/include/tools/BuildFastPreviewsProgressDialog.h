@@ -119,6 +119,7 @@ namespace gugik
         bool m_running = false;
         int m_finishedCount = 0;  //!< ZIPs done, including the ones skipped by abort
         int m_processedCount = 0; //!< ZIPs actually processed (converted, skipped or failed)
+        int m_skippedJobCount = 0; //!< processed ZIPs skipped as all their BINs existed (left out of the time estimate)
         int m_convertedCount = 0; //!< tiles whose BIN was written
         int m_skippedCount = 0;   //!< tiles whose BIN already existed
         int m_failedCount = 0;    //!< tiles still without a BIN (failed ZIP)

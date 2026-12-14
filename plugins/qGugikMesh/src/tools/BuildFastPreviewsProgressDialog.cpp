@@ -384,6 +384,10 @@ void gugik::BuildFastPreviewsProgressDialog::onJobFinished( int jobIndex, int st
     {
         ++m_processedCount;
     }
+    if ( jobStatus == Status::Skipped )
+    {
+        ++m_skippedJobCount;
+    }
 
     QString statusText;
     switch ( jobStatus )
@@ -564,9 +568,12 @@ void gugik::BuildFastPreviewsProgressDialog::updateProgressDescription()
         return;
     }
 
-    // remaining time: average time per ZIP so far, times the ZIPs left
-    const QString left = ( m_processedCount > 0 ) ? FormatDuration( elapsed * ( total - m_processedCount ) / m_processedCount )
-                                                  : QString( "?" );
+    // remaining time: average time per ZIP so far, times the ZIPs left. Skipped ZIPs (all BINs
+    // already there) take next to no time and are left out of the average; ZIPs left that will
+    // be skipped can't be known yet, so the estimate is high at first and improves as they finish
+    const int convertedJobs = m_processedCount - m_skippedJobCount;
+    const QString left = ( convertedJobs > 0 ) ? FormatDuration( elapsed * ( total - m_processedCount ) / convertedJobs )
+                                               : QString( "?" );
     m_ui->progressDescription->setText(
         tr( "%1% done, %2 elapsed, %3 left" ).arg( percent ).arg( FormatDuration( elapsed ), left ) );
 }
