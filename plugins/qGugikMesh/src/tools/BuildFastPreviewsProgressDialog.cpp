@@ -450,7 +450,10 @@ void gugik::BuildFastPreviewsProgressDialog::onJobFinished( int jobIndex, int st
         ccLog::Warning( LogPrefix + QString( " - %1: %2" ).arg( zipName, message ) );
     }
 
-    m_ui->progressBar->setValue( m_processedCount );
+    if ( !m_abortRequested ) // emptied on abort: jobs still finishing must not fill it again
+    {
+        m_ui->progressBar->setValue( m_processedCount );
+    }
     updateProgressDescription();
 
     if ( m_finishedCount == m_jobs.size() )
@@ -525,6 +528,10 @@ void gugik::BuildFastPreviewsProgressDialog::requestAbort()
     }
     m_abortRequested = true;
 
+    // empty the bar and say so at once: running conversions may take a while to stop
+    m_ui->progressBar->setValue( 0 );
+    updateProgressDescription();
+
     if ( QPushButton* abortButton = m_ui->buttonBox->button( QDialogButtonBox::Abort ) )
     {
         abortButton->setEnabled( false );
@@ -540,7 +547,20 @@ void gugik::BuildFastPreviewsProgressDialog::updateProgressDescription()
 
     if ( !m_running )
     {
-        m_ui->progressDescription->setText( tr( "%1% done in %2" ).arg( percent ).arg( FormatDuration( elapsed ) ) );
+        if ( m_abortRequested )
+        {
+            m_ui->progressDescription->setText( tr( "Stopped after %1" ).arg( FormatDuration( elapsed ) ) );
+        }
+        else
+        {
+            m_ui->progressDescription->setText( tr( "%1% done in %2" ).arg( percent ).arg( FormatDuration( elapsed ) ) );
+        }
+        return;
+    }
+
+    if ( m_abortRequested )
+    {
+        m_ui->progressDescription->setText( tr( "Aborting..." ) );
         return;
     }
 
