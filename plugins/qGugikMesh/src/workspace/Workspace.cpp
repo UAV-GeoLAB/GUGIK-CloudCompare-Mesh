@@ -1065,6 +1065,11 @@ void gugik::Workspace::createTableDock()
 	m_table->sortByColumn( std::max( 0, m_model->csvColumn( CsvColumn::Score() ) ), Qt::DescendingOrder );
 	m_table->verticalHeader()->setDefaultSectionSize( m_table->fontMetrics().height() + 6 ); // compact rows, from the font
 	m_table->resizeColumnsToContents(); // only looks at the visible rows
+	// A tile clicked in the right view selects its row while the 3D view keeps the focus: the
+	// styles then draw the selection as "inactive" (barely visible next to the alternating row
+	// colors; the Windows Vista style ignores the palette here). Same strong highlight whether or
+	// not the table has the focus.
+	m_table->setStyleSheet( QStringLiteral( "QTableView::item:selected { background-color: palette(highlight); color: palette(highlighted-text); }" ) );
 
 	connect( m_table, &QTableView::clicked, this, &Workspace::onTableClicked );
 	connect( m_table, &QTableView::activated, this, &Workspace::onTableClicked ); // Enter key on a comment cell
