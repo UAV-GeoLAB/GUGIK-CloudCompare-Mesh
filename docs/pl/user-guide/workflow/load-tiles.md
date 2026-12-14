@@ -1,7 +1,7 @@
 # 4. Przeglądanie i wczytywanie kafli
 
 Modele kafli wczytuje się do lewego widoku. Można wczytać kilka kafli naraz: są one
-wyświetlane razem i stykają się ze sobą. Wczytane kafle mają obrys na mapie w środkowym panelu
+wyświetlane razem i stykają się ze sobą. Wczytane kafle mają obrys na mapie w prawym widoku
 i zaznaczone pole **Load** w tabeli.
 
 ## Wczytywanie z tabeli
@@ -12,8 +12,12 @@ z widoku.
 Kliknięcie kafla na mapie w prawym widoku nie wczytuje go, tylko zaznacza jego wiersz
 w tabeli. Podobnie samo zaznaczenie wiersza w tabeli niczego nie wczytuje.
 
-
-![Kafle wczytane z tabeli](../../images/load-tiles-table.png)
+<!-- TODO screenshot: images/load-tiles-table.png
+     A few tiles loaded with the "Load" checkboxes: left view with the models, their outlines
+     in the right view (map), checked boxes in the table.
+     When the file is in docs/images, replace this comment with:
+     ![Kafle wczytane z tabeli](../../images/load-tiles-table.png)
+-->
 
 ## Wczytywanie przez zaznaczenie na mapie
 
@@ -22,11 +26,16 @@ go wyłącza). W tym trybie:
 
 - przeciągnięcie prostokąta lewym przyciskiem myszy wczytuje kafle, których dotyka,
   i usuwa z widoku pozostałe,
-- po zaznaczeniu grupy obiektów można dodawać kolejne grupy poprzez jednoczesne przytrzymanie
-  ++shift++ i zaznaczenie oczekiwanych kafli,
-- mapę przesuwa się prawym przyciskiem myszy.
+- przytrzymanie ++shift++ przy puszczeniu przycisku myszy **dodaje** zaznaczone kafle do już
+  wczytanych,
+- mapę przesuwa się prawym przyciskiem myszy,
+- klikanie kafli na mapie jest wyłączone.
 
-![Zaznaczanie kafli prostokątem na mapie](../../images/load-tiles-selection.png)
+<!-- TODO screenshot: images/load-tiles-selection.png
+     "Load tiles by selection" mode: the selection rectangle being dragged over the map.
+     When the file is in docs/images, replace this comment with:
+     ![Zaznaczanie kafli prostokątem na mapie](../../images/load-tiles-selection.png)
+-->
 
 Jeśli zaznaczenie obejmuje więcej kafli niż próg z ustawień (domyślnie 10, wliczając kafle do
 konwersji), wtyczka pyta o potwierdzenie. Domyślną odpowiedzią jest **No**, bo tak duże

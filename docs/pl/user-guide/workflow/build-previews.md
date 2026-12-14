@@ -6,7 +6,11 @@ wykonuje się raz dla danego raportu. Przy dużej liczbie kafli może trwać dł
 
 ## Opcje
 
-![Okno opcji Build fast previews](../../images/build-previews-options.png){width=40% style="display: block; margin: 0 auto;"}
+<!-- TODO screenshot: images/build-previews-options.png
+     The "Build fast previews" options dialog with both paths filled in.
+     When the file is in docs/images, replace this comment with:
+     ![Okno opcji Build fast previews](../../images/build-previews-options.png)
+-->
 
 | Opcja | Opis |
 | --- | --- |
@@ -19,20 +23,15 @@ wykonuje się raz dla danego raportu. Przy dużej liczbie kafli może trwać dł
 Ostatnio użyte wartości są zapamiętywane.
 
 Opcje **Minimum score value** i **Max number of CSV rows** pozwalają zacząć od części kafli,
-np. tych z najwyższą punktacją. Pozostałe kafle można przekonwertować później: ponownie tą 
-samą funkcją albo [na bieżąco](load-tiles.md#konwersja-na-biezaco) przy ich wczytywaniu.
+np. tych z najwyższą punktacją. Pozostałe kafle można przekonwertować później: ponownie tym
+poleceniem albo [na bieżąco](load-tiles.md#konwersja-na-biezaco) przy ich wczytywaniu.
 
 !!! note "Kilka raportów w jednej przestrzeni roboczej"
 
-    W obrębie jednej przestrzeni roboczej można wyświetlić kilka raportów (np. różne rankingi
-    tych samych kafli). Każdy nowy plik CSV **należy** wczytywać z wykorzystaniem *Build fast
-    previews*. Wszystkie dodawane raporty muszą zawierać ten sam zestaw kafli. Plik z niezgodnym
-    zestawem zostanie odrzucony z komunikatem o różnicach. Między raportami przełącza
+    Do jednej przestrzeni roboczej można zaimportować kilka raportów (np. różne rankingi tych
+    samych kafli). Wszystkie muszą jednak zawierać ten sam zestaw kafli. Raport z innym
+    zestawem kafli zostanie odrzucony z komunikatem o różnicach. Między raportami przełącza
     się w [przestrzeni roboczej](open-workspace.md#panel-tiles) (**Active ranking**).
-
-!!! failure "Kopiowanie plików"
-
-    Nie należy ręcznie kopiować raportów CSV do folderu przestrzeni roboczej.
 
 ## Postęp konwersji
 
@@ -40,16 +39,15 @@ Po zatwierdzeniu opcji okno postępu pokazuje procent wykonania, czas, który up
 szacowany czas do końca oraz dziennik konwersji. Do zakończenia konwersji główne okno
 CloudCompare jest zablokowane.
 
-![Okno postępu Build fast previews](../../images/build-previews-progress.png){width=40% style="display: block; margin: 0 auto;"}
+<!-- TODO screenshot: images/build-previews-progress.png
+     The "Build fast previews" progress dialog during a conversion (progress bar and log).
+     When the file is in docs/images, replace this comment with:
+     ![Okno postępu Build fast previews](../../images/build-previews-progress.png)
+-->
 
 - **Abort** (lub ++esc++, lub zamknięcie okna) przerywa konwersję. Kafle już
   przekonwertowane zostają zachowane.
 - Po zakończeniu przycisk zmienia się na **Close**.
-
-???+ note "Zamknięcie okna"
-
-    Naciśnięcie przycisku ++x++ w trakcie konwersji przerywa proces. Dopiero ponowne
-    kliknięcie umożliwia zamknięcie okna *Build fast previews*.
 
 Każdy plik ZIP jest rozpakowywany do folderu tymczasowego i konwertowany przez osobny proces
 CloudCompare działający w tle. Kilka plików ZIP może być konwertowanych jednocześnie, zob.

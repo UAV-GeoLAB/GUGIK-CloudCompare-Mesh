@@ -1,7 +1,6 @@
 # --- Build prerequisites (scripts/bootstrap.ps1, scripts/configure.ps1) ---
 ## Python venv with aqtinstall used to download Qt
 .tools/
-.venv/
 ## log written by aqtinstall
 aqtinstall.log
 ## vcpkg packages installed from vcpkg.json (Eigen, minizip)
