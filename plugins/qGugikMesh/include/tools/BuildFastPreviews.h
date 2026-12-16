@@ -19,6 +19,7 @@ namespace gugik
     struct BuildFastPreviewsOptions
     {
         QString inputCsvPath;
+        QString inputZipDirectory;  //!< folder with all the tiles' ZIPs (see ApplyZipDirectory); empty: the CSV's ZIP paths
         QString outputWorkspacePath;
 
         bool useMinScore = false;   //!< whether minScore filters CSV rows

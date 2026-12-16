@@ -4,6 +4,7 @@
 
 #include "PluginSettings.h"
 #include "TileComments.h"
+#include "WorkspaceSettings.h"
 
 #include "ui_build_fast_previews_progress.h"
 
@@ -253,6 +254,22 @@ bool gugik::BuildFastPreviewsProgressDialog::prepare()
         return false;
     }
 
+    // --- ZIPs: from the CSV's paths, or (ZIP directory given) the same file names in that folder
+    if ( !ApplyZipDirectory( csv.tiles, m_options.inputZipDirectory, error ) )
+    {
+        appendLog( error );
+        ccLog::Warning( LogPrefix + QString( " - " ) + error );
+        return false;
+    }
+    if ( m_options.inputZipDirectory.isEmpty() )
+    {
+        appendLog( tr( "ZIPs: paths from the CSV" ) );
+    }
+    else
+    {
+        appendLog( tr( "ZIPs: from %1 (file names from the CSV)" ).arg( QDir::toNativeSeparators( m_options.inputZipDirectory ) ) );
+    }
+
     // --- global shift: centre of the extent of ALL CSV rows (not only the selected ones), so
     //     every BIN built from this CSV gets the same shift and the tiles line up
     const TileExtent extent = ComputeExtent( csv.tiles );
@@ -299,6 +316,15 @@ bool gugik::BuildFastPreviewsProgressDialog::prepare()
         return false;
     }
     appendLog( tr( "CSV in the workspace: %1" ).arg( QDir::toNativeSeparators( workspaceCsvPath ) ) );
+
+    // --- the ZIP directory, for Open workspace and the conversions on demand (they read the
+    //     workspace's CSV copy, whose ZIP paths are as written in the original) -------------------
+    if ( !SaveWorkspaceZipDirectory( m_options.outputWorkspacePath, m_options.inputZipDirectory, error ) )
+    {
+        appendLog( error );
+        ccLog::Warning( LogPrefix + QString( " - " ) + error );
+        return false;
+    }
 
     // --- the workspace's comment file: created by its first CSV, a row for every valid CSV row
     //     (not only the converted ones); an existing file keeps its rows, even with "force

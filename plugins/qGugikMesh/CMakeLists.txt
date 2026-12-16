@@ -100,6 +100,8 @@ if( PLUGIN_GUGIK_MESH )
 			${CMAKE_CURRENT_SOURCE_DIR}/src/ScoreColorScale.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/include/ZipExtractor.h
 			${CMAKE_CURRENT_SOURCE_DIR}/src/ZipExtractor.cpp
+			${CMAKE_CURRENT_SOURCE_DIR}/include/WorkspaceSettings.h
+			${CMAKE_CURRENT_SOURCE_DIR}/src/WorkspaceSettings.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/include/tools/MeshTileConverter.h
 			${CMAKE_CURRENT_SOURCE_DIR}/src/tools/MeshTileConverter.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/include/tools/BuildFastPreviews.h
