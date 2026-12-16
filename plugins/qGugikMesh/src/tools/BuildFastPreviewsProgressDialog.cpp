@@ -238,7 +238,7 @@ bool gugik::BuildFastPreviewsProgressDialog::prepare()
     if ( !csv.warnings.isEmpty() )
     {
         appendLog( tr( "CSV: %1 row(s) skipped:" ).arg( csv.warnings.size() ) );
-        for ( int i = 0; i < std::min( MaxCsvWarningsShown, csv.warnings.size() ); ++i )
+        for ( int i = 0; i < std::min( MaxCsvWarningsShown, static_cast<int>( csv.warnings.size() ) ); ++i )
         {
             appendLog( QString( "    " ) + csv.warnings[i] );
         }
@@ -306,7 +306,7 @@ bool gugik::BuildFastPreviewsProgressDialog::prepare()
     TileComments comments;
     QString commentReport;
     const CommentFileStatus commentStatus = UpdateCommentFile( commentPath, csv.tiles, comments, commentReport, error );
-    for ( int i = 0; i < std::min( MaxCsvWarningsShown, comments.warnings().size() ); ++i )
+    for ( int i = 0; i < std::min( MaxCsvWarningsShown, static_cast<int>( comments.warnings().size() ) ); ++i )
     {
         appendLog( tr( "Comment file: " ) + comments.warnings()[i] );
     }

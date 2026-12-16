@@ -1,8 +1,9 @@
 # GUGIK mesh analysis plugin for CloudCompare.
 #
 # This folder is built from inside CloudCompare's source tree: scripts/bootstrap.ps1 links it
-# (as a directory junction) to 3rdparty/CloudCompare/plugins/private/qGugikMesh, which
-# CloudCompare's plugins/CMakeLists.txt adds automatically.
+# (as a directory junction) to 3rdparty/CloudCompare-<version>/plugins/private/qGugikMesh,
+# which CloudCompare's plugins/CMakeLists.txt adds automatically. There is one source tree
+# per supported CloudCompare version (2.13.2, 2.14.0), see scripts/CcTargets.ps1.
 #
 # Notes from CloudCompare's plugins/cmake/Plugins.cmake (AddPlugin):
 #   - the .qrc file must be named after this folder: qGugikMesh.qrc
@@ -16,25 +17,59 @@ if( PLUGIN_GUGIK_MESH )
 	# Plugin version: the only place it is set
 	project( QGUGIK_MESH_PLUGIN VERSION 1.1.0 )
 
-	# --- Guards: the DLL is loaded by the official CloudCompare 2.13.2 Windows build -------
-	# (MSVC 2017 v141, x64, release, Qt 5.15.2). A mismatch gives a plugin that silently
+	# --- CloudCompare version ----------------------------------------------------------------
+	# Read from qCC's project( CloudCompare VERSION x.y.z ): qCC is configured after the plugins,
+	# so CloudCompare_VERSION is not set yet. The code gets it as GUGIK_CC_VERSION (see below).
+	file( STRINGS "${CMAKE_SOURCE_DIR}/qCC/CMakeLists.txt" _ccProject
+		REGEX "^[ \t]*project[ \t]*\\([ \t]*CloudCompare[ \t]+VERSION" LIMIT_COUNT 1 )
+	if( NOT _ccProject MATCHES "VERSION[ \t]+([0-9]+)\\.([0-9]+)\\.([0-9]+)" )
+		message( FATAL_ERROR "${PROJECT_NAME}: no project( CloudCompare VERSION ... ) in ${CMAKE_SOURCE_DIR}/qCC/CMakeLists.txt." )
+	endif()
+	set( GUGIK_CC_VERSION "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}.${CMAKE_MATCH_3}" )
+	math( EXPR GUGIK_CC_VERSION_NUMBER "${CMAKE_MATCH_1} * 10000 + ${CMAKE_MATCH_2} * 100 + ${CMAKE_MATCH_3}" )
+	message( STATUS "${PROJECT_NAME}: building for CloudCompare ${GUGIK_CC_VERSION}" )
+
+	# --- Guards: the DLL is loaded by the official CloudCompare Windows build ----------------
+	# (x64, release, the Qt and MSVC toolset below). A mismatch gives a plugin that silently
 	# fails to load or crashes, so fail at configure time instead.
+	#   _qtSeries: Qt only loads plugins built with the same major and an older-or-equal minor
+	#              version; we require the same major.minor as the official build
+	#   _msvcMax:  CloudCompare ships the C++ runtime of its toolset next to CloudCompare.exe, and
+	#              that copy is the one the plugin gets at runtime. Code built by a newer toolset
+	#              may need a newer runtime.
+	if( GUGIK_CC_VERSION VERSION_GREATER_EQUAL 2.13 AND GUGIK_CC_VERSION VERSION_LESS 2.14 )
+		set( _qtMajor 5 )
+		set( _qtSeries 5.15 )
+		set( _qtNext 5.16 )
+		set( _qtOfficial 5.15.2 )
+		set( _qtDir "C:/Qt/5.15.2/msvc2019_64" )
+		set( _msvcMax 1916 )   # MSVC_VERSION 1910-1916 = v141 (VS 2017)
+		set( _toolset "v141 (vcvarsall -vcvars_ver=14.16)" )
+	elseif( GUGIK_CC_VERSION VERSION_GREATER_EQUAL 2.14 AND GUGIK_CC_VERSION VERSION_LESS 2.15 )
+		set( _qtMajor 6 )
+		set( _qtSeries 6.8 )
+		set( _qtNext 6.9 )
+		set( _qtOfficial 6.8.3 )
+		set( _qtDir "C:/Qt/6.8.3/msvc2022_64" )
+		set( _msvcMax 1944 )   # MSVC_VERSION 1944 = v143 14.44 (VS 2022 17.14)
+		set( _toolset "v143 14.44 (vcvarsall -vcvars_ver=14.44)" )
+	else()
+		message( FATAL_ERROR "${PROJECT_NAME}: CloudCompare ${GUGIK_CC_VERSION} is not supported (2.13.x, 2.14.x). Add it here and to scripts/CcTargets.ps1." )
+	endif()
+
 	if( NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8 )
-		message( FATAL_ERROR "${PROJECT_NAME}: build with MSVC for x64 (CloudCompare 2.13.2 for Windows is built with MSVC 2017 v141 x64)." )
+		message( FATAL_ERROR "${PROJECT_NAME}: build with MSVC for x64 (CloudCompare ${GUGIK_CC_VERSION} for Windows is built with MSVC ${_toolset} x64)." )
 	endif()
 
-	# CloudCompare ships the 14.16 (VS 2017) C++ runtime next to CloudCompare.exe, and that copy
-	# is the one the plugin gets at runtime. Code built by a newer toolset may need a newer runtime.
-	# MSVC_VERSION 1910-1916 = v141.
-	if( MSVC_VERSION GREATER 1916 )
-		message( WARNING "${PROJECT_NAME}: compiler is newer than VS 2017 v141 (MSVC_VERSION=${MSVC_VERSION}). CloudCompare 2.13.2 ships the 14.16 C++ runtime; build with the v141 toolset (vcvarsall -vcvars_ver=14.16) or the plugin may fail to load or crash." )
+	if( MSVC_VERSION GREATER _msvcMax )
+		message( WARNING "${PROJECT_NAME}: compiler is newer than the one of CloudCompare ${GUGIK_CC_VERSION} (MSVC_VERSION=${MSVC_VERSION} > ${_msvcMax}), which ships the C++ runtime of that one; build with the ${_toolset} toolset or the plugin may fail to load or crash." )
 	endif()
 
-	# Qt only loads plugins built with the same major and an older-or-equal minor version.
-	if( Qt5_VERSION VERSION_LESS 5.15 OR Qt5_VERSION VERSION_GREATER_EQUAL 5.16 )
-		message( FATAL_ERROR "${PROJECT_NAME}: found Qt '${Qt5_VERSION}', but the installed CloudCompare uses Qt 5.15.2. Point QT5_ROOT_PATH at C:/Qt/5.15.2/msvc2019_64." )
-	elseif( NOT Qt5_VERSION VERSION_EQUAL 5.15.2 )
-		message( STATUS "${PROJECT_NAME}: Qt ${Qt5_VERSION} (CloudCompare uses 5.15.2; avoid Qt API added after 5.15.2)" )
+	set( _qtVersion "${Qt${_qtMajor}_VERSION}" )
+	if( NOT _qtVersion OR _qtVersion VERSION_LESS _qtSeries OR _qtVersion VERSION_GREATER_EQUAL _qtNext )
+		message( FATAL_ERROR "${PROJECT_NAME}: found Qt '${_qtVersion}', but CloudCompare ${GUGIK_CC_VERSION} uses Qt ${_qtOfficial}. Point CMAKE_PREFIX_PATH at ${_qtDir}." )
+	elseif( NOT _qtVersion VERSION_EQUAL _qtOfficial )
+		message( STATUS "${PROJECT_NAME}: Qt ${_qtVersion} (CloudCompare uses ${_qtOfficial}; avoid Qt API added after ${_qtOfficial})" )
 	endif()
 
 	if( CCCORELIB_SCALAR_DOUBLE )
@@ -111,12 +146,21 @@ if( PLUGIN_GUGIK_MESH )
 			$<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG>
 	)
 
+	# CloudCompare version the code is compiled for, as major * 10000 + minor * 100 + patch
+	# (2.14.0 -> 21400), for the few places where CloudCompare's API differs between versions:
+	#   #if GUGIK_CC_VERSION >= 21400
+	target_compile_definitions( ${PROJECT_NAME}
+		PRIVATE
+			GUGIK_CC_VERSION=${GUGIK_CC_VERSION_NUMBER}
+	)
+
 	# Header-only linear algebra for the mesh analysis code (PCA, plane fitting, ...)
 	find_package( Eigen3 3.4 CONFIG REQUIRED )
 	target_link_libraries( ${PROJECT_NAME} Eigen3::Eigen )
 
-	# ZIP reading (zlib's minizip). Static library from the overlay triplet
-	# triplets/x64-windows-static-md-v141.cmake, so no extra DLL ships with the plugin.
+	# ZIP reading (zlib's minizip). Static library from the overlay triplet of the CloudCompare
+	# version (triplets/x64-windows-static-md-v141.cmake or -v143.cmake), so no extra DLL ships
+	# with the plugin.
 	find_package( minizip CONFIG REQUIRED )
 	target_link_libraries( ${PROJECT_NAME} $<IF:$<TARGET_EXISTS:MINIZIP::minizip>,MINIZIP::minizip,MINIZIP::minizipstatic> )
 endif()

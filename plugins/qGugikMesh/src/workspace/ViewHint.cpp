@@ -50,8 +50,8 @@ namespace
 
 	//! Left edge (pixels from the view's left side) of the scalar field colour scale that
 	//! CloudCompare draws at the right side of the view, or the view's width if none is drawn
-	/** Follows the layout of ccRenderingTools::DrawColorRamp() in CloudCompare 2.13.2 (update
-	    this if a newer CloudCompare draws the scale elsewhere): the ramp and its histogram at
+	/** Follows the layout of ccRenderingTools::DrawColorRamp() in CloudCompare 2.13.2 and 2.14.0
+	    (update this if a newer CloudCompare draws the scale elsewhere): the ramp and its histogram at
 	    the right edge, the value labels right-aligned to their left, the title centred above
 	    the ramp. The widest label is estimated from the key values the labels start from (the
 	    labels CloudCompare adds between them lie within their range, so they are not wider).
@@ -120,13 +120,27 @@ namespace
 
 		// Title (the scalar field name, with CloudCompare's suffixes): centred above the ramp,
 		// or right-aligned near the view's edge if it doesn't fit there
-		if ( sf->getName() != nullptr )
+#if GUGIK_CC_VERSION >= 21400
+		// 2.14: the name is a std::string, a field without one is titled "Unnamed", and the
+		// [Shifted] suffix is gone
+		const std::string& sfName   = sf->getName();
+		const bool         hasTitle = true;
+		QString            title    = sfName.empty() ? QStringLiteral( "Unnamed" ) : QString::fromStdString( sfName );
+#else
+		// 2.13: no title if the field has no name
+		const bool hasTitle = ( sf->getName() != nullptr );
+		QString    title;
+		if ( hasTitle )
 		{
-			QString title = QString( sf->getName() );
+			title = QString( sf->getName() );
 			if ( sf->getGlobalShift() != 0 )
 			{
 				title += QStringLiteral( "[Shifted]" );
 			}
+		}
+#endif
+		if ( hasTitle )
+		{
 			if ( logScale )
 			{
 				title += QStringLiteral( "[Log scale]" );

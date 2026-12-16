@@ -1,4 +1,5 @@
-# vcpkg overlay triplet for our plugin's dependencies (passed by scripts/configure.ps1).
+# vcpkg overlay triplet for our plugin's dependencies when building for CloudCompare 2.13.2
+# (selected by scripts/configure.ps1 -Cc 2.13.2, see scripts/CcTargets.ps1).
 #
 # - static libraries: linked into the plugin DLL, nothing extra to ship next to it
 # - dynamic CRT (/MD): same C/C++ runtime as CloudCompare 2.13.2 and the plugin

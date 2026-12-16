@@ -7,8 +7,13 @@
     restarts itself elevated (UAC prompt) and shows the elevated run's output here when it ends.
     CloudCompare must be closed, or the DLL is locked.
 
-    Before copying it checks that the target installation is the Qt 5.15 one (CloudCompare
-    2.13.x): our plugins are built against Qt 5.15.2 and would not load into a Qt 6 build.
+    Before copying it checks that the installation uses the Qt of the CloudCompare version the
+    DLLs were built for (2.13.2: Qt 5.15, 2.14.0: Qt 6.8): a plugin built for one version does
+    not load into the other.
+
+.PARAMETER Cc
+    CloudCompare version whose build (build\cc<version>\) to install (see CcTargets.ps1).
+    Default: 2.14.0.
 
 .PARAMETER Remove
     Remove our plugin DLLs (and PDBs) from the CloudCompare installation instead.
@@ -21,9 +26,11 @@
 
 .EXAMPLE
     .\scripts\install.ps1
+    .\scripts\install.ps1 -Cc 2.13.2 -CcInstallDir 'C:\Program Files\CloudCompare 2.13.2'
     .\scripts\install.ps1 -Remove
 #>
 param(
+    [string]$Cc,
     [switch]$Remove,
     [string]$CcInstallDir = $(if ($env:GUGIK_CC_DIR) { $env:GUGIK_CC_DIR } else { 'C:\Program Files\CloudCompare' }),
     [string]$LogFile
@@ -31,8 +38,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'CcTargets.ps1')
+$CcTarget = Get-CcTarget $Cc
+
 $RepoRoot   = Split-Path -Parent $PSScriptRoot
-$BuildDir   = Join-Path $RepoRoot 'build'
+$BuildDir   = $CcTarget.BuildDir
 $PluginsDir = Join-Path $RepoRoot 'plugins'
 
 # CMake target (= DLL name) of every plugin folder: the project( ... ) name in its CMakeLists.txt.
@@ -57,13 +67,18 @@ function Install-Plugins {
     $destDir = Join-Path $CcInstallDir 'plugins'
     if (-not (Test-Path $destDir)) { throw "Not found: $destDir" }
 
-    $qtCore = Join-Path $CcInstallDir 'Qt5Core.dll'
-    if (-not (Test-Path $qtCore)) {
-        throw "$qtCore not found - $CcInstallDir is not a Qt 5 (2.13.x) CloudCompare. Our plugins are built against Qt 5.15.2."
-    }
-    $qtVersion = (Get-Item $qtCore).VersionInfo.FileVersion
-    if ($qtVersion -notlike '5.15.*') {
-        throw "CloudCompare in $CcInstallDir uses Qt $qtVersion; our plugins are built against Qt 5.15.2."
+    # Removing needs no check: it only deletes our own files
+    if (-not $Remove) {
+        $built  = "CloudCompare $($CcTarget.Version) (Qt $($CcTarget.QtVersion))"
+        $qtCore = Join-Path $CcInstallDir $CcTarget.QtRuntimeDll
+        if (-not (Test-Path $qtCore)) {
+            throw ("$qtCore not found: $CcInstallDir is not a Qt $($CcTarget.QtMajor) CloudCompare, but the " +
+                   "plugins were built for $built. Pass -Cc with the installed CloudCompare version.")
+        }
+        $qtVersion = (Get-Item $qtCore).VersionInfo.FileVersion
+        if ($qtVersion -notlike $CcTarget.QtRuntimeVersion) {
+            throw "CloudCompare in $CcInstallDir uses Qt $qtVersion, but the plugins were built for $built."
+        }
     }
 
     $targets = @(Get-PluginTargets)
@@ -80,7 +95,7 @@ function Install-Plugins {
 
         $dll = Get-ChildItem (Join-Path $BuildDir 'plugins') -Recurse -Filter "$name.dll" -ErrorAction SilentlyContinue |
             Select-Object -First 1
-        if (-not $dll) { throw "$name.dll not found under $BuildDir\plugins. Run scripts\build.ps1 first." }
+        if (-not $dll) { throw "$name.dll not found under $BuildDir\plugins. Run scripts\build.ps1 -Cc $($CcTarget.Version) first." }
 
         Copy-Item -Force $dll.FullName $destDir
         Write-Host "Copied $($dll.FullName) -> $destDir"
@@ -121,6 +136,7 @@ $log = Join-Path $env:TEMP "gugik-install-$PID.log"
 $argList = @(
     '-NoProfile', '-ExecutionPolicy', 'Bypass',
     '-File', "`"$PSCommandPath`"",
+    '-Cc', $CcTarget.Version,
     '-CcInstallDir', "`"$($CcInstallDir.TrimEnd('\'))`"",
     '-LogFile', "`"$log`""
 )
