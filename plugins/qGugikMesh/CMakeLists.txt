@@ -15,7 +15,7 @@ option( PLUGIN_GUGIK_MESH "Build the GUGIK mesh analysis plugin" OFF )
 
 if( PLUGIN_GUGIK_MESH )
 	# Plugin version: the only place it is set
-	project( QGUGIK_MESH_PLUGIN VERSION 1.1.0 )
+	project( QGUGIK_MESH_PLUGIN VERSION 1.2.0 )
 
 	# --- CloudCompare version ----------------------------------------------------------------
 	# Read from qCC's project( CloudCompare VERSION x.y.z ): qCC is configured after the plugins,
