@@ -2,6 +2,7 @@
 
 #include "GugikCsv.h"
 #include "TileComments.h"
+#include "WorkspaceSettings.h"
 #include "workspace/ViewLayout.h"
 #include "workspace/Workspace.h"
 
@@ -128,6 +129,19 @@ bool gugik::LoadWorkspace( ccMainAppInterface* app, std::unique_ptr<Workspace>& 
     {
         Error( *app, QString( "no valid tile in '%1'." ).arg( QDir::toNativeSeparators( csvPath ) ) );
         return false;
+    }
+
+    // ZIPs (for tiles not converted yet): the folder chosen in Build fast mesh previews, if any,
+    // else the CSV's paths
+    QString zipDirectory;
+    if ( !LoadWorkspaceZipDirectory( workspacePath, zipDirectory, error ) || !ApplyZipDirectory( csv.tiles, zipDirectory, error ) )
+    {
+        Error( *app, error );
+        return false;
+    }
+    if ( !zipDirectory.isEmpty() )
+    {
+        app->dispToConsole( QString( "[GUGIK] Tile list: ZIPs from %1" ).arg( QDir::toNativeSeparators( zipDirectory ) ), ccMainAppInterface::STD_CONSOLE_MESSAGE );
     }
 
     // --- 3. Comment file, shared by the workspace's CSVs: this CSV must list the same tiles.

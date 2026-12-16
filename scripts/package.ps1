@@ -1,9 +1,11 @@
 <#
 .SYNOPSIS
-    Packs the built plugin DLL and PDB into dist\gugik_mesh_plugin-<VERSION>-cc2.13.2.zip.
+    Packs the plugin DLL and PDB built for one CloudCompare version into
+    dist\gugik_mesh_plugin-<VERSION>-cc<CloudCompare version>.zip.
 
 .DESCRIPTION
-    1. Finds QGUGIK_MESH_PLUGIN.dll and .pdb under build\plugins (written by build.ps1).
+    1. Finds QGUGIK_MESH_PLUGIN.dll and .pdb under build\cc<CloudCompare version>\plugins
+       (written by build.ps1 -Cc <CloudCompare version>).
     2. Reads the version from the DLL's version resource. CMake stamps the version of
        project( ... VERSION ) in plugins\qGugikMesh\CMakeLists.txt into it, so the ZIP name
        always matches the DLL inside. Warns if CMakeLists.txt now has another version (the
@@ -13,17 +15,27 @@
 
     Users install the plugin by copying both files into CloudCompare's plugins folder.
 
+.PARAMETER Cc
+    CloudCompare version whose build to pack (see CcTargets.ps1). Default: 2.14.0.
+
 .EXAMPLE
     .\scripts\package.ps1
+    .\scripts\package.ps1 -Cc 2.13.2
 #>
+param(
+    [string]$Cc
+)
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'CcTargets.ps1')
+$CcTarget = Get-CcTarget $Cc
+
 $RepoRoot   = Split-Path -Parent $PSScriptRoot
-$BuildDir   = Join-Path $RepoRoot 'build'
+$BuildDir   = $CcTarget.BuildDir
 $PluginDir  = Join-Path $RepoRoot 'plugins\qGugikMesh'
 $DistDir    = Join-Path $RepoRoot 'dist'
-$CcVersion  = '2.13.2'   # the CloudCompare version the plugin is built for (see build.ps1)
+$CcVersion  = $CcTarget.Version   # the CloudCompare version the plugin is built for
 
 # --- 1. Built files --------------------------------------------------------------------------
 # CMake target (= DLL name): the project( ... ) name in the plugin's CMakeLists.txt

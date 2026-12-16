@@ -38,6 +38,8 @@ namespace
     {
         ccLog::Print( LogPrefix + QString( " - selected options:" ) );
         ccLog::Print( QString( "    input CSV:         %1" ).arg( PathOrEmpty( options.inputCsvPath ) ) );
+        ccLog::Print( QString( "    input ZIP folder:  %1" )
+                          .arg( options.inputZipDirectory.isEmpty() ? QString( "<paths from the CSV>" ) : options.inputZipDirectory ) );
         ccLog::Print( QString( "    output workspace:  %1" ).arg( PathOrEmpty( options.outputWorkspacePath ) ) );
         ccLog::Print( QString( "    min score:         %1" )
                           .arg( options.useMinScore ? QString::number( options.minScore ) : QString( "off" ) ) );
@@ -48,8 +50,9 @@ namespace
     }
 
     //! Checks the paths entered in the dialog
-    /** Shows a warning and focuses the wrong field if a path is invalid.
-        \return true if both paths are valid
+    /** Shows a warning and focuses the wrong field if a path is invalid. The ZIP directory is
+        optional: empty = the ZIP paths written in the CSV.
+        \return true if all the paths are valid
     **/
     bool ValidatePaths( QWidget* dialog, const Ui::buildFastPreviewsDialog& ui )
     {
@@ -80,6 +83,26 @@ namespace
                          QObject::tr( "This is a workspace's comment file (comments.csv), not a tile list:\n%1" ).arg( csvPath ) );
         }
 
+        const QString zipDirectory = ui.inputZipDirectoryLineEdit->text().trimmed();
+        if ( !zipDirectory.isEmpty() )
+        {
+            const QFileInfo zipInfo( zipDirectory );
+            if ( !zipInfo.isAbsolute() )
+            {
+                return fail( ui.inputZipDirectoryLineEdit,
+                             QObject::tr( "Input ZIP directory must be an absolute path:\n%1" ).arg( zipDirectory ) );
+            }
+            if ( !zipInfo.exists() )
+            {
+                return fail( ui.inputZipDirectoryLineEdit, QObject::tr( "Input ZIP directory does not exist:\n%1" ).arg( zipDirectory ) );
+            }
+            if ( !zipInfo.isDir() )
+            {
+                return fail( ui.inputZipDirectoryLineEdit,
+                             QObject::tr( "Input ZIP directory is not a directory:\n%1" ).arg( zipDirectory ) );
+            }
+        }
+
         const QString outputPath = ui.outputWorkspaceLineEdit->text().trimmed();
         if ( outputPath.isEmpty() )
         {
@@ -100,20 +123,26 @@ namespace
         return true;
     }
 
-    //! Checks that the input CSV can be read and, if the workspace already has a comment file
-    //! (an earlier CSV was imported there), that it lists the same tiles
+    //! Checks that the input CSV can be read, that its ZIPs can be taken from the ZIP directory
+    //! (if one is given) and, if the workspace already has a comment file (an earlier CSV was
+    //! imported there), that it lists the same tiles
     /** Shows an error dialog if not. Paths must have been checked by ValidatePaths.
         \return true if the CSV can be imported into the workspace
     **/
     bool ValidateAgainstWorkspace( QWidget* dialog, const Ui::buildFastPreviewsDialog& ui )
     {
         const QString csvPath = ui.inputCsvLineEdit->text().trimmed();
+        const QString zipDirectory = ui.inputZipDirectoryLineEdit->text().trimmed();
         const QString workspacePath = ui.outputWorkspaceLineEdit->text().trimmed();
 
         QApplication::setOverrideCursor( Qt::WaitCursor ); // a large CSV takes a moment to read
         gugik::TileCsv csv;
         QString error;
         bool ok = gugik::ReadTileCsv( csvPath, csv, error );
+        if ( ok )
+        {
+            ok = gugik::ApplyZipDirectory( csv.tiles, zipDirectory, error );
+        }
         if ( ok )
         {
             ok = gugik::CheckTilesMatchCommentFile( gugik::CommentFilePath( workspacePath ), csv.tiles, error );
@@ -138,6 +167,7 @@ namespace
     namespace SettingsKey
     {
         const QString InputCsvPath = QString( "inputCsvPath" );
+        const QString InputZipDirectory = QString( "inputZipDirectory" );
         const QString OutputWorkspacePath = QString( "outputWorkspacePath" );
         const QString UseMinScore = QString( "useMinScore" );
         const QString MinScore = QString( "minScore" );
@@ -153,6 +183,8 @@ namespace
         settings.beginGroup( SettingsGroup );
 
         ui.inputCsvLineEdit->setText( settings.value( SettingsKey::InputCsvPath, ui.inputCsvLineEdit->text() ).toString() );
+        ui.inputZipDirectoryLineEdit->setText(
+            settings.value( SettingsKey::InputZipDirectory, ui.inputZipDirectoryLineEdit->text() ).toString() );
         ui.outputWorkspaceLineEdit->setText(
             settings.value( SettingsKey::OutputWorkspacePath, ui.outputWorkspaceLineEdit->text() ).toString() );
         ui.minimumScoreSpinbox->setValue(
@@ -176,6 +208,7 @@ namespace
         settings.beginGroup( SettingsGroup );
 
         settings.setValue( SettingsKey::InputCsvPath, options.inputCsvPath );
+        settings.setValue( SettingsKey::InputZipDirectory, options.inputZipDirectory );
         settings.setValue( SettingsKey::OutputWorkspacePath, options.outputWorkspacePath );
         settings.setValue( SettingsKey::UseMinScore, options.useMinScore );
         settings.setValue( SettingsKey::MinScore, options.minScore );
@@ -202,6 +235,20 @@ std::unique_ptr<gugik::BuildFastPreviewsOptions> gugik::GetOptionsWithDialog( QW
         if ( !path.isEmpty() )
         {
             ui.inputCsvLineEdit->setText( path );
+        }
+    } );
+
+    QObject::connect( ui.inputZipDirectoryButton, &QToolButton::clicked, &dialog, [&dialog, &ui]() {
+        // start in the given folder, or else in the CSV's one (the ZIPs are often next to it)
+        QString start = ui.inputZipDirectoryLineEdit->text().trimmed();
+        if ( start.isEmpty() && !ui.inputCsvLineEdit->text().trimmed().isEmpty() )
+        {
+            start = QFileInfo( ui.inputCsvLineEdit->text().trimmed() ).absolutePath();
+        }
+        const QString path = QFileDialog::getExistingDirectory( &dialog, QObject::tr( "Select input ZIP directory" ), start );
+        if ( !path.isEmpty() )
+        {
+            ui.inputZipDirectoryLineEdit->setText( QDir::toNativeSeparators( path ) );
         }
     } );
 
@@ -233,6 +280,7 @@ std::unique_ptr<gugik::BuildFastPreviewsOptions> gugik::GetOptionsWithDialog( QW
 
     auto options = std::make_unique<BuildFastPreviewsOptions>();
     options->inputCsvPath = ui.inputCsvLineEdit->text().trimmed();
+    options->inputZipDirectory = ui.inputZipDirectoryLineEdit->text().trimmed();
     options->outputWorkspacePath = ui.outputWorkspaceLineEdit->text().trimmed();
     options->useMinScore = ui.minimumScoreCheckbox->isChecked();
     options->minScore = ui.minimumScoreSpinbox->value();

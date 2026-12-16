@@ -84,7 +84,12 @@ ccMesh* gugik::CreateTileIndexMesh( const QVector<TileRecord>& tiles, const CCVe
 		delete vertices;
 		return nullptr;
 	}
+#if GUGIK_CC_VERSION >= 21400
+	// 2.14: a shared pointer; the cloud keeps the field alive
+	ccScalarField* scoreField = static_cast<ccScalarField*>( vertices->getScalarField( sfIndex ).get() );
+#else
 	ccScalarField* scoreField = static_cast<ccScalarField*>( vertices->getScalarField( sfIndex ) );
+#endif
 	for ( unsigned t = 0; t < tileCount; ++t )
 	{
 		const ScalarType score = static_cast<ScalarType>( tiles[static_cast<int>( t )].score );

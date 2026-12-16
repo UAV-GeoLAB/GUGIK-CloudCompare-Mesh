@@ -1,5 +1,6 @@
 #include "GugikCsv.h"
 
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
@@ -294,6 +295,60 @@ bool gugik::ReadTileCsv( const QString& path, TileCsv& csv, QString& error )
         return false;
     }
 
+    return true;
+}
+
+bool gugik::ApplyZipDirectory( QVector<TileRecord>& tiles, const QString& zipDirectory, QString& error )
+{
+    if ( zipDirectory.isEmpty() )
+    {
+        return true;
+    }
+    const QDir directory( zipDirectory );
+
+    // ZIP file name (lower case) -> first CSV line with it and its path there (cleaned, lower case):
+    // the same file name in two different paths would make two ZIPs one
+    struct FirstUse
+    {
+        int lineNumber;
+        QString pathKey;
+    };
+    QHash<QString, FirstUse> firstUse;
+
+    QStringList newPaths;
+    newPaths.reserve( tiles.size() );
+    for ( const TileRecord& tile : tiles )
+    {
+        const QString csvPath = QDir::cleanPath( QDir::fromNativeSeparators( tile.zipPath ) );
+        const QString fileName = csvPath.section( QChar( '/' ), -1 );
+        if ( fileName.isEmpty() )
+        {
+            error = QString( "line %1: no ZIP file name in '%2'" ).arg( tile.lineNumber ).arg( tile.zipPath );
+            return false;
+        }
+
+        const QString nameKey = fileName.toLower();
+        const auto first = firstUse.constFind( nameKey );
+        if ( first == firstUse.constEnd() )
+        {
+            firstUse.insert( nameKey, FirstUse{ tile.lineNumber, csvPath.toLower() } );
+        }
+        else if ( first.value().pathKey != csvPath.toLower() )
+        {
+            error = QString( "lines %1 and %2 of the CSV name two different ZIPs with the same file name '%3': they can't both be in the ZIP directory %4" )
+                        .arg( first.value().lineNumber )
+                        .arg( tile.lineNumber )
+                        .arg( fileName, QDir::toNativeSeparators( zipDirectory ) );
+            return false;
+        }
+
+        newPaths << QDir::toNativeSeparators( directory.filePath( fileName ) );
+    }
+
+    for ( int i = 0; i < tiles.size(); ++i )
+    {
+        tiles[i].zipPath = newPaths[i];
+    }
     return true;
 }
 

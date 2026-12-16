@@ -1,45 +1,58 @@
 <#
 .SYNOPSIS
-    Configures the CloudCompare tree (with our plugins linked in) into build\ and writes
-    compile_commands.json in the repo root for clangd.
+    Configures the CloudCompare tree of one CloudCompare version (with our plugins linked in)
+    into build\cc<version>\ and writes compile_commands.json in the repo root for clangd.
 
 .DESCRIPTION
+    The settings of each CloudCompare version (Qt, toolset, triplet, ...) are in CcTargets.ps1.
+
     1. Sets up the MSVC x64 environment (vcvarsall -vcvars_ver=<VcVarsVer>), unless cl.exe is
        already in PATH.
-    2. Runs CMake on 3rdparty\CloudCompare (the CMake root) with Ninja into build\, enabling the
-       option() of every plugin folder in plugins\. Eigen comes from vcpkg (vcpkg.json in the
-       repo root), Qt from the prebuilt Qt 5.15.2 installed by bootstrap.ps1.
-    3. Copies build\compile_commands.json to the repo root, rewriting the junction paths
-       (3rdparty\CloudCompare\plugins\private\<name>) to the real ones (plugins\<name>), so
-       clangd finds the compile flags of the files you actually edit.
+    2. Runs CMake on 3rdparty\CloudCompare-<version> (the CMake root) with Ninja into
+       build\cc<version>\, enabling the option() of every plugin folder in plugins\. Eigen and
+       minizip come from vcpkg (vcpkg.json in the repo root), Qt from the prebuilt Qt installed
+       by bootstrap.ps1.
+    3. Copies compile_commands.json to the repo root, rewriting the junction paths
+       (3rdparty\CloudCompare-<version>\plugins\private\<name>) to the real ones
+       (plugins\<name>), so clangd finds the compile flags of the files you actually edit.
+       There is only one root copy: it follows the version configured last.
 
-    Run bootstrap.ps1 first. Re-run this script after adding/removing source files or plugins
-    (a rebuild re-runs CMake by itself, but only this script refreshes the root copy).
+    Run bootstrap.ps1 -Cc <version> first. Re-run this script after adding/removing source files
+    or plugins (a rebuild re-runs CMake by itself, but only this script refreshes the root copy).
+
+.PARAMETER Cc
+    CloudCompare version to configure for (see CcTargets.ps1). Default: 2.14.0.
 
 .PARAMETER VcVarsVer
-    MSVC toolset passed to vcvarsall.bat -vcvars_ver. 14.16 = v141 (VS 2017), the toolset the
-    official CloudCompare 2.13.2 was built with. Ignored when cl.exe is already in PATH.
+    MSVC toolset passed to vcvarsall.bat -vcvars_ver. Default: the toolset the official build
+    of that CloudCompare version was made with (2.13.2: 14.16 = v141, 2.14.0: 14.44 = v143).
+    Ignored when cl.exe is already in PATH.
 
 .PARAMETER Clean
-    Delete build\ first.
+    Delete build\cc<version>\ first.
 
 .EXAMPLE
     .\scripts\configure.ps1
-    .\scripts\configure.ps1 -VcVarsVer 14.44   # IDE/code completion only, see warning
+    .\scripts\configure.ps1 -Cc 2.13.2
+    .\scripts\configure.ps1 -Cc 2.13.2 -VcVarsVer 14.44   # IDE/code completion only, see warning
 #>
 param(
-    [string]$VcVarsVer = '14.16',
+    [string]$Cc,
+    [string]$VcVarsVer,
     [switch]$Clean
 )
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'CcTargets.ps1')
+$CcTarget = Get-CcTarget $Cc
+if (-not $VcVarsVer) { $VcVarsVer = $CcTarget.VcVarsVer }
+
 $RepoRoot    = Split-Path -Parent $PSScriptRoot
-$CcSourceDir = Join-Path $RepoRoot '3rdparty\CloudCompare'
-$BuildDir    = Join-Path $RepoRoot 'build'
+$CcSourceDir = $CcTarget.SourceDir
+$BuildDir    = $CcTarget.BuildDir
 $PluginsDir  = Join-Path $RepoRoot 'plugins'
-$QtRoot      = if ($env:GUGIK_QT_ROOT) { $env:GUGIK_QT_ROOT } else { 'C:\Qt' }
-$QtDir       = Join-Path $QtRoot '5.15.2\msvc2019_64'
+$QtDir       = $CcTarget.QtDir
 # Standalone full clone of vcpkg (can do version overrides). Not VCPKG_ROOT: the VS developer
 # environment points that at its bundled copy.
 $VcpkgRoot   = if ($env:GUGIK_VCPKG_ROOT) { $env:GUGIK_VCPKG_ROOT } else { 'C:\vcpkg' }
@@ -59,8 +72,9 @@ function Import-MsvcEnvironment([string]$Version) {
     } | Select-Object -First 1
     if (-not $vs) {
         throw ("MSVC toolset $Version not found in any Visual Studio instance. Install " +
-               "'MSVC v141 - VS 2017 C++ x64/x86 build tools', or for an IDE-only configure pass " +
-               "e.g. -VcVarsVer 14.44 (binaries built that way are not safe to load into CloudCompare).")
+               "'$($CcTarget.ToolsetComponent)' (Visual Studio Installer > Individual components), " +
+               "or for an IDE-only configure pass another installed toolset with -VcVarsVer " +
+               "(binaries built that way are not safe to load into CloudCompare $($CcTarget.Version)).")
     }
 
     $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvarsall.bat'
@@ -79,11 +93,14 @@ function Import-MsvcEnvironment([string]$Version) {
 }
 
 # --- Prerequisites -------------------------------------------------------------------------
-if (-not (Test-Path (Join-Path $CcSourceDir 'libs\qCC_db\extern\CCCoreLib\CMakeLists.txt'))) {
-    throw 'CloudCompare sources / CCCoreLib missing. Run scripts\bootstrap.ps1 first.'
+Write-Host "Configuring for CloudCompare $($CcTarget.Version) into $BuildDir"
+foreach ($sub in $CcTarget.SubSubmodules) {
+    if (-not (Get-ChildItem (Join-Path $CcSourceDir $sub) -ErrorAction SilentlyContinue | Select-Object -First 1)) {
+        throw "CloudCompare $($CcTarget.Version) sources or their submodule $sub missing. Run scripts\bootstrap.ps1 -Cc $($CcTarget.Version) first."
+    }
 }
-if (-not (Test-Path (Join-Path $QtDir 'lib\cmake\Qt5\Qt5Config.cmake'))) {
-    throw "Qt 5.15.2 not found in $QtDir. Run scripts\bootstrap.ps1 first."
+if (-not (Test-Path $CcTarget.QtConfig)) {
+    throw "Qt $($CcTarget.QtVersion) not found in $QtDir. Run scripts\bootstrap.ps1 -Cc $($CcTarget.Version) first."
 }
 $vcpkgToolchain = Join-Path $VcpkgRoot 'scripts\buildsystems\vcpkg.cmake'
 if (-not (Test-Path $vcpkgToolchain)) {
@@ -100,7 +117,7 @@ if (Test-Path $PluginsDir) {
 $pluginOptions = @()
 foreach ($plugin in $pluginFolders) {
     if (-not (Test-Path (Join-Path $privateDir $plugin.Name))) {
-        throw "Plugin $($plugin.Name) is not linked into $privateDir. Run scripts\bootstrap.ps1."
+        throw "Plugin $($plugin.Name) is not linked into $privateDir. Run scripts\bootstrap.ps1 -Cc $($CcTarget.Version)."
     }
     # Enable the plugin's option( PLUGIN_... ) - CloudCompare plugins are OFF by default.
     $cmakeText = Get-Content (Join-Path $plugin.FullName 'CMakeLists.txt') -Raw
@@ -119,9 +136,10 @@ if (Get-Command cl.exe -ErrorAction SilentlyContinue) {
 else {
     Import-MsvcEnvironment $VcVarsVer
 }
-if ($env:VCToolsVersion -notlike '14.16*') {
-    Write-Warning ("Toolset $env:VCToolsVersion is not v141 (14.16). Fine for code completion, but plugins " +
-                   "built with it may fail to load or crash in CloudCompare 2.13.2 (it ships the 14.16 C++ runtime).")
+if ($env:VCToolsVersion -notlike "$($CcTarget.VcVarsVer)*") {
+    Write-Warning ("Toolset $env:VCToolsVersion is not $($CcTarget.Toolset) ($($CcTarget.VcVarsVer)). Fine for code " +
+                   "completion, but plugins built with it may fail to load or crash in CloudCompare " +
+                   "$($CcTarget.Version) (it ships the $($CcTarget.VcVarsVer) C++ runtime).")
 }
 $env:VCPKG_ROOT = $VcpkgRoot   # this process only
 
@@ -143,14 +161,18 @@ $cmakeArgs = @(
     '-DCMAKE_DISABLE_FIND_PACKAGE_OpenMP=ON',   # the installed CloudCompare ships no vcomp140.dll
     "-DCMAKE_TOOLCHAIN_FILE=$(ConvertTo-CMakePath $vcpkgToolchain)",
     "-DVCPKG_MANIFEST_DIR=$(ConvertTo-CMakePath $RepoRoot)",   # vcpkg.json is not in the CMake root
-    "-DVCPKG_INSTALLED_DIR=$(ConvertTo-CMakePath (Join-Path $RepoRoot 'vcpkg_installed'))",
-    # Static libraries, /MD, v141 toolset: see triplets\x64-windows-static-md-v141.cmake
+    "-DVCPKG_INSTALLED_DIR=$(ConvertTo-CMakePath $CcTarget.VcpkgInstalledDir)",
+    # Static libraries, /MD, the toolset of that CloudCompare version: see triplets\*.cmake
     "-DVCPKG_OVERLAY_TRIPLETS=$(ConvertTo-CMakePath (Join-Path $RepoRoot 'triplets'))",
-    '-DVCPKG_TARGET_TRIPLET=x64-windows-static-md-v141',
-    "-DQT5_ROOT_PATH=$(ConvertTo-CMakePath $QtDir)",
-    "-DCMAKE_PREFIX_PATH=$(ConvertTo-CMakePath $QtDir)",   # DeployQt.cmake searches before QT5_ROOT_PATH is applied
+    "-DVCPKG_TARGET_TRIPLET=$($CcTarget.Triplet)",
+    # Qt 6 (CloudCompare 2.14+) is found through CMAKE_PREFIX_PATH only. 2.13.2 also reads
+    # QT5_ROOT_PATH, but its DeployQt.cmake searches before that is applied.
+    "-DCMAKE_PREFIX_PATH=$(ConvertTo-CMakePath $QtDir)",
     '-DCCCORELIB_SCALAR_DOUBLE=OFF'             # official build: ScalarType = float
 ) + $pluginOptions
+if ($CcTarget.QtMajor -eq 5) {
+    $cmakeArgs += "-DQT5_ROOT_PATH=$(ConvertTo-CMakePath $QtDir)"
+}
 
 Write-Host "cmake $($cmakeArgs -join ' ')"
 & cmake @cmakeArgs
@@ -162,9 +184,10 @@ $dst = Join-Path $RepoRoot 'compile_commands.json'
 if (-not (Test-Path $src)) { throw "$src was not generated." }
 
 $text = [IO.File]::ReadAllText($src)
+$ccDirName = [regex]::Escape((Split-Path -Leaf $CcSourceDir))   # CloudCompare-<version>
 foreach ($plugin in $pluginFolders) {
     # Matches both JSON-escaped backslashes (\\) and forward slashes; keeps the separator style.
-    $pattern = '(?i)3rdparty(\\\\|/)CloudCompare\1plugins\1private\1' + [regex]::Escape($plugin.Name) + '(?![\w.-])'
+    $pattern = '(?i)3rdparty(\\\\|/)' + $ccDirName + '\1plugins\1private\1' + [regex]::Escape($plugin.Name) + '(?![\w.-])'
     $text = [regex]::Replace($text, $pattern, 'plugins${1}' + $plugin.Name)
 }
 [IO.File]::WriteAllText($dst, $text, (New-Object Text.UTF8Encoding $false))

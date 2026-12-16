@@ -13,19 +13,30 @@ The plugin:
 
 ## Requirements
 
-The plugin is built for the official **CloudCompare 2.13.2** Windows build (Qt 5.15, x64).
+The plugin is built for the official CloudCompare Windows builds (x64). A plugin DLL loads only
+into the CloudCompare version it was built for, so each version gets its own build:
+
+| CloudCompare | Qt | MSVC toolset | Build folder |
+| --- | --- | --- | --- |
+| **2.14.0** (default) | 6.8.3 (`msvc2022_64`) | v143 **14.44** (VS 2022) | `build/cc2.14.0/` |
+| 2.13.2 | 5.15.2 (`msvc2019_64`) | v141 **14.16** (VS 2017) | `build/cc2.13.2/` |
+
+The toolset must be the one the official build was made with: CloudCompare ships that C++
+runtime, and a plugin built with a newer toolset may fail to load. All the per-version settings
+are in `scripts/CcTargets.ps1`.
+
 To build it you need:
 
 - Windows 10/11 x64
-- CloudCompare 2.13.2 installed (default `C:\Program Files\CloudCompare`)
-- Visual Studio with the **MSVC v141 (14.16, VS 2017)** toolset. This is the toolset the
-  official CloudCompare 2.13.2 was built with, and a plugin built with a newer one may fail to
-  load.
+- the CloudCompare version you build for, installed (default `C:\Program Files\CloudCompare`)
+- Visual Studio (or Build Tools) with the toolset of that version: **MSVC v143 - VS 2022 C++
+  x64/x86 build tools (v14.44)** for 2.14.0, **MSVC v141 - VS 2017 C++ x64/x86 build tools**
+  for 2.13.2 (Visual Studio Installer > Individual components)
 - A full clone of [vcpkg](https://github.com/microsoft/vcpkg) (default `C:\vcpkg`;
   otherwise set `GUGIK_VCPKG_ROOT`)
 - Python 3 and git
 
-Qt 5.15.2 is not taken from vcpkg. `bootstrap.ps1` installs the official prebuilt Qt with
+Qt is not taken from vcpkg. `bootstrap.ps1` installs the official prebuilt Qt with
 aqtinstall, and no Qt account is needed.
 
 ## Building
@@ -34,22 +45,39 @@ aqtinstall, and no Qt account is needed.
 git clone https://github.com/UAV-GeoLAB/GUGIK-CloudCompare-Mesh.git
 cd GUGIK-CloudCompare-Mesh
 
-.\scripts\bootstrap.ps1   # Qt 5.15.2, CloudCompare submodule, plugin junctions (run once)
-.\scripts\build.ps1       # configure + build the plugin DLLs (RelWithDebInfo, v141)
+.\scripts\bootstrap.ps1   # Qt 6.8.3, CloudCompare 2.14.0 submodule, plugin junctions (run once)
+.\scripts\build.ps1       # configure + build the plugin DLLs (RelWithDebInfo, v143 14.44)
 .\scripts\install.ps1     # copy the DLLs into the CloudCompare installation (asks for admin)
 ```
 
-- `bootstrap.ps1` installs Qt (default `C:\Qt`, or set `GUGIK_QT_ROOT`) and initialises the
-  `3rdparty/CloudCompare` submodule with, inside it, only the CCCoreLib submodule
-  (CloudCompare's optional plugin submodules are not downloaded, so `--recursive` is not
-  needed). It then links every folder in `plugins/` into CloudCompare's `plugins/private/`.
-- `configure.ps1` (called by `build.ps1`) runs CMake with Ninja into `build/`. It also writes
-  `compile_commands.json` in the repo root for clangd.
-- `package.ps1` packs the built DLL and PDB into `dist/gugik_mesh_plugin-<VERSION>-cc2.13.2.zip`
-  for distribution. The version is read from the DLL (set by `project()` in
-  `plugins/qGugikMesh/CMakeLists.txt`).
-- `install.ps1 -Remove` uninstalls the plugin. Set `GUGIK_CC_DIR` if CloudCompare is installed
-  somewhere else.
+Every script takes `-Cc <version>` (default `2.14.0`). For CloudCompare 2.13.2:
+
+```powershell
+.\scripts\bootstrap.ps1 -Cc 2.13.2
+.\scripts\build.ps1 -Cc 2.13.2
+.\scripts\install.ps1 -Cc 2.13.2 -CcInstallDir 'C:\Program Files\CloudCompare 2.13.2'
+```
+
+- `bootstrap.ps1` installs the Qt of that version (default `C:\Qt`, or set `GUGIK_QT_ROOT`)
+  and initialises the `3rdparty/CloudCompare-<version>` submodule with, inside it, only the
+  submodules CloudCompare's core libraries need (CloudCompare's optional plugin submodules are
+  not downloaded, so `--recursive` is not needed). It then links every folder in `plugins/`
+  into that tree's `plugins/private/`.
+- `configure.ps1` (called by `build.ps1`) runs CMake with Ninja into `build/cc<version>/`. It
+  also writes `compile_commands.json` in the repo root for clangd, for the version configured
+  last.
+- `package.ps1` packs the built DLL and PDB into
+  `dist/gugik_mesh_plugin-<VERSION>-cc<CloudCompare version>.zip` for distribution. The version
+  is read from the DLL (set by `project()` in `plugins/qGugikMesh/CMakeLists.txt`).
+- `install.ps1` checks that the target installation uses the Qt of the version the DLLs were
+  built for. `install.ps1 -Remove` uninstalls the plugin. Set `GUGIK_CC_DIR` if CloudCompare is
+  installed somewhere else.
+
+The plugin code must compile for every supported version: C++14 and the MSVC v141 compiler
+(2.13.2), and Qt API that exists in Qt 5.15 and is not deprecated before Qt 6.4 (2.14.0 builds
+with `QT_DISABLE_DEPRECATED_UP_TO=0x060400`). Where CloudCompare's own API differs, use the
+`GUGIK_CC_VERSION` macro (e.g. `#if GUGIK_CC_VERSION >= 21400`) set by the plugin's
+`CMakeLists.txt`.
 
 ## Documentation
 
@@ -97,8 +125,8 @@ repository setting Settings > Pages > Build and deployment > Source: "GitHub Act
 | `plugins/qGugikMesh/` | The CloudCompare plugin |
 | `scripts/` | Bootstrap, configure, build and install scripts (plugin and docs) |
 | `docs/` | Documentation sources (Zensical) |
-| `triplets/` | vcpkg triplet for the v141 toolset |
-| `3rdparty/CloudCompare/` | CloudCompare sources (git submodule) |
+| `triplets/` | vcpkg triplets for the v141 (2.13.2) and v143 (2.14.0) toolsets |
+| `3rdparty/CloudCompare-<version>/` | CloudCompare sources of each supported version (git submodules) |
 
 ## Authors
 

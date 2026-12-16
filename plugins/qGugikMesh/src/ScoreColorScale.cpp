@@ -39,7 +39,12 @@ void gugik::RegisterScoreColorScale( const QVector<ScoreBreakpoint>& breakpoints
     scale->setAbsolute( minValue, maxValue );
     scale->setCustomLabels( labels );
     scale->update();
-    scale->setLocked( true ); // after the steps: a locked scale can't be changed
+    // after the steps: a locked (2.14: read-only) scale can't be changed
+#if GUGIK_CC_VERSION >= 21400
+    scale->setReadOnly( true );
+#else
+    scale->setLocked( true );
+#endif
 
     manager->addScale( scale ); // replaces the previous version (same UUID)
     ccLog::PrintDebug( QString( "[GUGIK] Colour scale '%1' registered (%2 breakpoints, %3 .. %4)" )

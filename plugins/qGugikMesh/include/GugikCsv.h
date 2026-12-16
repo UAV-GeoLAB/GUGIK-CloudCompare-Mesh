@@ -86,6 +86,17 @@ namespace gugik
     **/
     bool ReadTileCsv( const QString& path, TileCsv& csv, QString& error );
 
+    //! Takes the tiles' ZIPs from another folder: keeps the file name of each TileRecord::zipPath
+    //! and replaces its folder with zipDirectory (e.g. the CSV was written on another computer)
+    /** Only TileRecord::zipPath changes; the tile ids (CsvColumn::Id, which contain the ZIP path
+        as written in the CSV) and TileRecord::fields stay as they are, so comments still match.
+        \param zipDirectory folder holding all the ZIPs; empty: nothing changes
+        \param[out] error why it failed (when returning false); tiles are then unchanged
+        \return false if two different ZIP paths of the CSV have the same file name (they can't
+                both be in one folder)
+    **/
+    bool ApplyZipDirectory( QVector<TileRecord>& tiles, const QString& zipDirectory, QString& error );
+
     //! XY extent (bounding box) of all the tiles; tiles must not be empty
     TileExtent ComputeExtent( const QVector<TileRecord>& tiles );
 
